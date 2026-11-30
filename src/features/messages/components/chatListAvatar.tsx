@@ -1,6 +1,5 @@
 import React from "react";
 import { Users } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 export function ChatListAvatar({
@@ -28,11 +27,17 @@ export function ChatListAvatar({
   }
 
   return (
-    <Avatar className={cn("h-8 w-8 shrink-0", className)}>
-      <AvatarImage src={avatarUrl || undefined} alt="" />
-      <AvatarFallback className="rounded-full bg-muted text-xs font-semibold text-foreground">
-        {initials}
-      </AvatarFallback>
-    </Avatar>
+    <div
+      className={cn(
+        "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted",
+        className,
+      )}
+    >
+      {avatarUrl ? (
+        <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <span className="text-xs font-semibold text-foreground">{initials}</span>
+      )}
+    </div>
   );
 }
