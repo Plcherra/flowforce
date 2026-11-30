@@ -28,6 +28,7 @@ import { useAvailabilityStatus } from "./useAvailabilityStatus";
 import { useChannelActions } from "./useChannelActions";
 import { useMessageActions } from "./useMessageActions";
 import { useOpenChannelFromQuery } from "./useOpenChannelFromQuery";
+import { useMessageViewerIds } from "./messageViewerIds";
 
 type FilterType = "all" | "unread" | "teams";
 type ProfileDetails = ReturnType<typeof useProfile>["profile"];
@@ -113,17 +114,7 @@ export function useMessagesViewModel(): MessagesViewModelState {
   } = useMessages();
   const { user } = useAuth();
   const { profile } = useProfile();
-  const viewerIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (user?.id) ids.add(user.id);
-    if (profile?.id) ids.add(profile.id);
-    const profileUserId =
-      profile && "userId" in profile && typeof profile.userId === "string"
-        ? profile.userId
-        : null;
-    if (profileUserId) ids.add(profileUserId);
-    return [...ids];
-  }, [profile, user?.id]);
+  const viewerIds = useMessageViewerIds(user, profile);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { toast } = useToast();
