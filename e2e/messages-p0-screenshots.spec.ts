@@ -11,6 +11,8 @@ const OUT_DIR = path.join(
 );
 
 let signedInUserId = "";
+let viewerFirstName = "You";
+let viewerLastName = "Viewer";
 
 test.beforeAll(() => {
   const missing = missingE2eEnv();
@@ -36,10 +38,15 @@ test.beforeEach(async ({ page }) => {
       if (Array.isArray(body)) {
         const row = body.find(
           (item) => item && typeof item === "object" && "id" in item,
-        ) as { id?: string } | undefined;
+        ) as { id?: string; first_name?: string; last_name?: string } | undefined;
         if (row?.id) signedInUserId = row.id;
+        if (row?.first_name) viewerFirstName = row.first_name;
+        if (row?.last_name) viewerLastName = row.last_name;
       } else if (body && typeof body === "object" && "id" in body) {
-        signedInUserId = String((body as { id: string }).id);
+        const row = body as { id: string; first_name?: string; last_name?: string };
+        signedInUserId = row.id;
+        if (row.first_name) viewerFirstName = row.first_name;
+        if (row.last_name) viewerLastName = row.last_name;
       }
       return body;
     });
@@ -64,9 +71,10 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await expect(transcript).toBeVisible({ timeout: 30_000 });
   await expect(transcript).toContainText("Morning briefing note");
   await expect(page.getByTestId("chat-composer").getByRole("textbox")).toBeEnabled();
-  await expect(
-    page.getByTestId("chat-bubble").filter({ hasText: "Morning briefing note" }),
-  ).toBeVisible();
+  await expectOwnMessagesRightAligned(page);
+
+  const workspaceHeader = page.getByRole("heading", { name: /^Messages$/i });
+  await expect(workspaceHeader).toBeInViewport();
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-desktop-thread-1280.png"),
     fullPage: false,
@@ -81,6 +89,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
 
   await page.getByTestId("chat-channel").filter({ hasText: CHANNEL_NAME }).click();
   await expect(transcript).toContainText("Morning briefing note");
+  await expectOwnMessagesRightAligned(page);
   await expect(page.getByRole("button", { name: "Back to chats" })).toBeVisible();
   await expect(page.getByTestId("bottom-nav")).toBeHidden();
   const composer = page.getByTestId("chat-composer");
@@ -94,6 +103,25 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
     fullPage: false,
   });
 });
+
+async function expectOwnMessagesRightAligned(page: Page) {
+  const ownTexts = [
+    "Morning briefing note",
+    "Please confirm stock check before close.",
+    "Earlier shift handoff complete.",
+  ];
+  for (const text of ownTexts) {
+    const bubble = page.getByTestId("chat-bubble").filter({ hasText: text });
+    await expect(bubble).toBeVisible();
+    await expect(bubble).toHaveAttribute("data-own", "true");
+    await expect(bubble).toHaveClass(/justify-end/);
+  }
+  const peerBubble = page
+    .getByTestId("chat-bubble")
+    .filter({ hasText: "Opening checklist is posted in Tasks." });
+  await expect(peerBubble).toHaveAttribute("data-own", "false");
+  await expect(peerBubble).toHaveClass(/justify-start/);
+}
 
 async function signIn(page: Page) {
   const email = process.env.TEST_USER_EMAIL ?? "";
@@ -138,17 +166,17 @@ async function waitForSignedInUserId(maxMs = 30_000) {
 async function injectScreenshotFixture(page: Page) {
   const actorId = await readAuthUserId(page);
   if (actorId) signedInUserId = actorId;
-  const userId = () => signedInUserId || "99999999-9999-4999-8999-999999999999";
 
   await page.route("**/rest/v1/channel_members*", async (route) => {
     if (route.request().method() !== "GET") {
       await route.continue();
       return;
     }
+    const userId = (await readAuthUserId(page)) || signedInUserId;
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ channel_id: CHANNEL_ID, user_id: userId() }),
+      body: JSON.stringify({ channel_id: CHANNEL_ID, user_id: userId }),
     });
   });
 
@@ -157,6 +185,7 @@ async function injectScreenshotFixture(page: Page) {
       await route.continue();
       return;
     }
+    const userId = (await readAuthUserId(page)) || signedInUserId;
     await fulfillGetWithJson(route, (json) => {
       const rows = Array.isArray(json) ? [...json] : [];
       const companyId =
@@ -169,10 +198,10 @@ async function injectScreenshotFixture(page: Page) {
         type: "group",
         company_id: companyId,
         is_private: false,
-        created_by: userId(),
+        created_by: userId,
         created_at: "2026-11-01T10:00:00.000Z",
         updated_at: "2026-11-30T15:30:00.000Z",
-        channel_members: [{ user_id: userId(), role: "member", last_read_at: null }],
+        channel_members: [{ user_id: userId, role: "member", last_read_at: null }],
       };
       const ids = new Set(
         rows
@@ -194,6 +223,7 @@ async function injectScreenshotFixture(page: Page) {
       return;
     }
     const url = request.url();
+    const userId = (await readAuthUserId(page)) || signedInUserId;
     if (url.includes("select=created_at") && url.includes("limit=1")) {
       await route.fulfill({
         status: 200,
@@ -212,7 +242,7 @@ async function injectScreenshotFixture(page: Page) {
       await fulfillGetWithJson(route, () => []);
       return;
     }
-    if (!signedInUserId) {
+    if (!userId) {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -221,28 +251,31 @@ async function injectScreenshotFixture(page: Page) {
       return;
     }
     const peerId = "11111111-1111-4111-8111-111111111111";
+    const viewerProfile = {
+      first_name: viewerFirstName,
+      last_name: viewerLastName,
+      avatar_url: null,
+    };
     const rows = [
       {
         id: "shot-msg-1",
         channel_id: CHANNEL_ID,
-        sender_id: userId(),
-        senderid: userId(),
+        sender_id: userId,
         content: "Morning briefing note",
         created_at: "2026-11-30T15:30:00.000Z",
         updated_at: "2026-11-30T15:30:00.000Z",
         attachments: [],
-        senderprofile: { first_name: "Owner", last_name: "QA", avatar_url: null },
+        senderprofile: viewerProfile,
       },
       {
         id: "shot-msg-2",
         channel_id: CHANNEL_ID,
-        sender_id: userId(),
-        senderid: userId(),
+        sender_id: userId,
         content: "Please confirm stock check before close.",
         created_at: "2026-11-30T15:29:30.000Z",
         updated_at: "2026-11-30T15:29:30.000Z",
         attachments: [],
-        senderprofile: { first_name: "Owner", last_name: "QA", avatar_url: null },
+        senderprofile: viewerProfile,
       },
       {
         id: "shot-msg-peer-1",
@@ -267,13 +300,12 @@ async function injectScreenshotFixture(page: Page) {
       {
         id: "shot-msg-3",
         channel_id: CHANNEL_ID,
-        sender_id: userId(),
-        senderid: userId(),
+        sender_id: userId,
         content: "Earlier shift handoff complete.",
         created_at: "2026-11-30T14:00:00.000Z",
         updated_at: "2026-11-30T14:00:00.000Z",
         attachments: [],
-        senderprofile: { first_name: "Owner", last_name: "QA", avatar_url: null },
+        senderprofile: viewerProfile,
       },
     ];
     await route.fulfill({

@@ -34,7 +34,7 @@ export function MessagesShell({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-3rem)] min-h-0 flex-col overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <MessagesWorkspace vm={vm} />
       <MessagesPortalContent vm={vm} />
     </div>

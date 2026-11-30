@@ -16,6 +16,10 @@ export function messageTimestampMs(value: string | null | undefined): number {
   return Number.isNaN(stamp) ? Number.NaN : stamp;
 }
 
+function normalizeActorId(value: string | null | undefined): string {
+  return (value ?? "").trim().toLowerCase();
+}
+
 export function buildMessageLayoutMeta(
   messages: Message[],
   index: number,
@@ -23,9 +27,12 @@ export function buildMessageLayoutMeta(
 ): MessageLayoutMeta {
   const message = messages[index];
   const senderId = messageSenderId(message);
+  const senderKey = normalizeActorId(senderId);
   const mine =
-    Boolean(senderId) &&
-    viewerIds.some((viewerId) => viewerId.length > 0 && viewerId === senderId);
+    senderKey.length > 0 &&
+    viewerIds.some(
+      (viewerId) => normalizeActorId(viewerId).length > 0 && normalizeActorId(viewerId) === senderKey,
+    );
   const previous = index > 0 ? messages[index - 1] : null;
   if (!previous) {
     return {

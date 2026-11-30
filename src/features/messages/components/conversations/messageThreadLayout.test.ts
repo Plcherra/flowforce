@@ -47,4 +47,16 @@ export function runMessageThreadLayoutTests() {
   ];
   const splitMeta = buildMessageLayoutMeta(splitRows, 1, ["me"]);
   assert.equal(splitMeta.showSenderHeader, true);
+
+  const caseMix = stubMessage({
+    id: "mix",
+    created_at: "2026-11-30T10:00:00Z",
+    sender_id: "AbCdEf12-3456-7890-AbCd-Ef1234567890",
+  });
+  const caseMeta = buildMessageLayoutMeta(
+    [caseMix],
+    0,
+    ["abcdef12-3456-7890-abcd-ef1234567890"],
+  );
+  assert.equal(caseMeta.mine, true);
 }

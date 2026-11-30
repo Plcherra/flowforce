@@ -117,8 +117,13 @@ export function useMessagesViewModel(): MessagesViewModelState {
     const ids = new Set<string>();
     if (user?.id) ids.add(user.id);
     if (profile?.id) ids.add(profile.id);
+    const profileUserId =
+      profile && "userId" in profile && typeof profile.userId === "string"
+        ? profile.userId
+        : null;
+    if (profileUserId) ids.add(profileUserId);
     return [...ids];
-  }, [profile?.id, user?.id]);
+  }, [profile, user?.id]);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { toast } = useToast();
