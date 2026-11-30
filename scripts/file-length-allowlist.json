@@ -180,11 +180,6 @@
     "ticket": "FF-SPLIT-41"
   },
   {
-    "path": "src/features/messages/api/messagesRepository.ts",
-    "lines": 528,
-    "ticket": "FF-SPLIT-39"
-  },
-  {
     "path": "src/features/scheduling/components/DragDropScheduleCalendar.tsx",
     "lines": 651,
     "ticket": "FF-SPLIT-42"
@@ -323,6 +318,11 @@
     "path": "src/features/inventory/hooks/useCookbook.tsx",
     "lines": 529,
     "ticket": "FF-SPLIT-66"
+  },
+  {
+    "path": "src/features/messages/api/messagesRepository.ts",
+    "lines": 528,
+    "ticket": "FF-SPLIT-39"
   },
   {
     "path": "src/features/scheduling/components/ScheduleRemindersPanel.tsx",
