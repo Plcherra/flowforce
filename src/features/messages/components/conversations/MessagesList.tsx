@@ -36,6 +36,9 @@ import {
 interface MessagesListProps {
   messages: Message[];
   loading: boolean;
+  loadingOlder?: boolean;
+  hasMoreOlder?: boolean;
+  onLoadOlder?: () => Promise<void>;
   onThreadMessage: (message: ThreadMessage) => void;
   currentUserId: string | null;
   onDeleteMessage: (messageId: string) => Promise<void>;
@@ -46,6 +49,9 @@ interface MessagesListProps {
 export function MessagesList({
   messages,
   loading,
+  loadingOlder = false,
+  hasMoreOlder = false,
+  onLoadOlder,
   currentUserId,
   onDeleteMessage,
 }: MessagesListProps) {
@@ -63,6 +69,7 @@ export function MessagesList({
   );
   const translations = useMessageTranslations(messageSources);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const loadOlderRef = useRef<HTMLDivElement>(null);
   const [messagePendingDelete, setMessagePendingDelete] =
     useState<Message | null>(null);
   const safeMessages = asArray(messages);
@@ -71,9 +78,26 @@ export function MessagesList({
 
   const lastMessageId = safeMessages[safeArrayLength(safeMessages) - 1]?.id;
   useEffect(() => {
-    if (!lastMessageId) return;
+    if (!lastMessageId || loadingOlder) return;
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [lastMessageId]);
+  }, [lastMessageId, loadingOlder]);
+
+  useEffect(() => {
+    if (!hasMoreOlder || !onLoadOlder) return;
+    const target = loadOlderRef.current;
+    if (!target) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry?.isIntersecting && !loadingOlder) {
+          void onLoadOlder();
+        }
+      },
+      { root: null, threshold: 0.1 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMoreOlder, loadingOlder, onLoadOlder]);
 
   if (loading) {
     return (
@@ -96,8 +120,27 @@ export function MessagesList({
   }
 
   return (
-    <ScrollArea className="flex-1 p-4" data-testid="chat-transcript">
+    <ScrollArea className="min-h-0 flex-1 p-4" data-testid="chat-transcript">
       <div className="space-y-3" role="log" aria-live="polite">
+        {hasMoreOlder ? (
+          <div
+            ref={loadOlderRef}
+            className="flex justify-center py-2"
+            data-testid="chat-load-older-sentinel"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={loadingOlder}
+              onClick={() => onLoadOlder?.()}
+            >
+              {loadingOlder
+                ? t("messages.loadingOlderMessages")
+                : t("messages.loadOlderMessages")}
+            </Button>
+          </div>
+        ) : null}
         {safeArrayLength(safeMessages) === 0 ? (
           <div className="py-8 text-center">
             <p className="text-muted-foreground">

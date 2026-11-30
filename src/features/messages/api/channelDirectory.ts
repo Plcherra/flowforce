@@ -39,23 +39,86 @@ const ProfileSchema = z.object({
   avatar_url: z.string().nullable().optional(),
 });
 
-async function latestMessageTimes(channelIds: string[]) {
+const CHANNEL_ID_CHUNK = 12;
+
+type ChannelRowSnapshot = {
+  id: string;
+  last_message_at?: string | null;
+};
+
+async function perChannelLatest(
+  channelIds: string[],
+  into: Map<string, string>,
+) {
+  for (let index = 0; index < channelIds.length; index += CHANNEL_ID_CHUNK) {
+    const chunk = channelIds.slice(index, index + CHANNEL_ID_CHUNK);
+    await Promise.all(
+      chunk.map(async (channelId) => {
+        const { data, error } = await db
+          .from("messages")
+          .select("created_at")
+          .eq("channel_id", channelId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (!error && data?.created_at) {
+          into.set(channelId, data.created_at);
+        }
+      }),
+    );
+  }
+}
+
+async function rpcLatestTimes(channelIds: string[]): Promise<Map<string, string> | null> {
+  const { data, error } = await db.rpc("message_channel_latest_times", {
+    p_channel_ids: channelIds,
+  });
+  if (error) return null;
   const latest = new Map<string, string>();
-  if (channelIds.length === 0) return latest;
-
-  const { data, error } = await db
-    .from("messages")
-    .select("channel_id, created_at")
-    .in("channel_id", channelIds)
-    .order("created_at", { ascending: false })
-    .limit(200);
-
-  if (error) throw error;
   for (const row of data ?? []) {
-    if (row.channel_id && row.created_at && !latest.has(row.channel_id)) {
-      latest.set(row.channel_id, row.created_at);
+    const channelId = (row as { channel_id?: string }).channel_id;
+    const stamp = (row as { last_message_at?: string }).last_message_at;
+    if (channelId && stamp) {
+      latest.set(channelId, stamp);
     }
   }
+  return latest;
+}
+
+async function resolveChannelLatestTimes(
+  channelRows: ChannelRowSnapshot[],
+): Promise<Map<string, string>> {
+  const latest = new Map<string, string>();
+  const needsLookup: string[] = [];
+
+  for (const row of channelRows) {
+    if (row.last_message_at) {
+      latest.set(row.id, row.last_message_at);
+    } else {
+      needsLookup.push(row.id);
+    }
+  }
+
+  if (needsLookup.length === 0) {
+    return latest;
+  }
+
+  const fromRpc = await rpcLatestTimes(needsLookup);
+  if (fromRpc) {
+    for (const id of needsLookup) {
+      const stamp = fromRpc.get(id);
+      if (stamp) {
+        latest.set(id, stamp);
+      }
+    }
+    const stillMissing = needsLookup.filter((id) => !latest.has(id));
+    if (stillMissing.length > 0) {
+      await perChannelLatest(stillMissing, latest);
+    }
+    return latest;
+  }
+
+  await perChannelLatest(needsLookup, latest);
   return latest;
 }
 
@@ -112,7 +175,9 @@ export async function listVisibleChannels(
   ];
   const profiles = await participantProfiles(memberIds);
   const named = withParticipantNames(visible, profiles);
-  const latest = await latestMessageTimes(named.map((channel) => channel.id));
+  const latest = await resolveChannelLatestTimes(
+    named.map((channel) => ({ id: channel.id, last_message_at: null })),
+  );
 
   return named.map((channel) => ({
     ...channel,

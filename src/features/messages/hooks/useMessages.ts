@@ -21,8 +21,11 @@ export function useMessages() {
   const {
     messages,
     loading: messagesLoading,
+    loadingOlder,
+    hasMoreOlder,
     refetchMessages,
     appendMessage,
+    loadOlderMessages,
     error: messagesError,
     clearError: clearMessagesError,
   } = useChannelMessages(currentChannelId);
@@ -31,7 +34,7 @@ export function useMessages() {
 
   const safeChannels = Array.isArray(channels) ? channels : [];
   const safeMessages = Array.isArray(messages) ? messages : [];
-  const loading = Boolean(channelsLoading || messagesLoading);
+  const loading = Boolean(channelsLoading);
   const clearError = () => {
     clearChannelsError();
     clearMessagesError();
@@ -46,6 +49,10 @@ export function useMessages() {
     // Messages state
     messages: safeMessages,
     loading,
+    messagesLoading,
+    loadingOlder,
+    hasMoreOlder,
+    loadOlderMessages,
     isChannelListEmpty: safeChannels.length === 0,
 
     // Channel operations

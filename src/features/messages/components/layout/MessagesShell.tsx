@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import React from "react";
-import { MessagesBoard } from "./MessagesBoard";
+import { MessagesWorkspace } from "./MessagesWorkspace";
+import "@/styles/messages.css";
 import { MessagesPortalContent } from "./MessagesPortalContent";
 import type { MessagesViewModel } from "../../hooks/useMessagesViewModel";
 
@@ -34,7 +35,7 @@ export function MessagesShell({
 
   return (
     <div className="flex h-[calc(100dvh-3rem)] min-h-0 flex-col overflow-hidden">
-      <MessagesBoard vm={vm} />
+      <MessagesWorkspace vm={vm} />
       <MessagesPortalContent vm={vm} />
     </div>
   );

@@ -21,6 +21,7 @@ import type {
   ThreadMessage,
 } from "@/types/messages";
 import { threadReplyDraft } from "@/features/messages/threadReplies";
+import { chatIsUnread, directChatTitle } from "@/features/messages/channelScope";
 import { logger } from "@/utils/logger";
 import { useAvailabilityStatus } from "./useAvailabilityStatus";
 import { useChannelActions } from "./useChannelActions";
@@ -33,6 +34,10 @@ type ProfileDetails = ReturnType<typeof useProfile>["profile"];
 interface MessagesViewModelState {
   isMobile: boolean;
   loading: boolean;
+  messagesLoading: boolean;
+  loadingOlder: boolean;
+  hasMoreOlder: boolean;
+  loadOlderMessages: () => Promise<void>;
   channels: MessageChannel[];
   messages: Message[];
   filteredChannels: MessageChannel[];
@@ -91,6 +96,10 @@ export function useMessagesViewModel(): MessagesViewModelState {
     channels,
     messages,
     loading,
+    messagesLoading,
+    loadingOlder,
+    hasMoreOlder,
+    loadOlderMessages,
     currentChannelId,
     setCurrentChannelId,
     createChannel,
@@ -231,13 +240,9 @@ export function useMessagesViewModel(): MessagesViewModelState {
     let list = channels.slice();
 
     if (activeFilter === "unread") {
-      list = list.filter((channel) => {
-        const me = channel.channel_members?.find(
-          (member) => member.user_id === uid,
-        );
-        if (!me?.last_read_at) return true;
-        return new Date(channel.updated_at) > new Date(me.last_read_at);
-      });
+      list = list.filter((channel) =>
+        chatIsUnread(channel, uid, currentChannelId),
+      );
     }
 
     if (activeFilter === "teams") {
@@ -246,15 +251,20 @@ export function useMessagesViewModel(): MessagesViewModelState {
 
     if (query.trim()) {
       const keyword = query.toLowerCase();
-      list = list.filter((channel) =>
-        `${channel.name ?? ""} ${channel.description ?? ""}`
-          .toLowerCase()
-          .includes(keyword),
-      );
+      list = list.filter((channel) => {
+        const title = directChatTitle(channel, uid, t("messages.teamMember"));
+        const groupLabel = t("messages.groupChip", { name: channel.name ?? "" });
+        const haystack = `${title} ${groupLabel} ${channel.description ?? ""}`.toLowerCase();
+        return haystack.includes(keyword);
+      });
     }
 
-    return list;
-  }, [channels, activeFilter, query, profile?.id]);
+    return list.sort((left, right) => {
+      const leftStamp = left.latest_message_at ?? left.updated_at;
+      const rightStamp = right.latest_message_at ?? right.updated_at;
+      return new Date(rightStamp).getTime() - new Date(leftStamp).getTime();
+    });
+  }, [channels, activeFilter, currentChannelId, query, profile?.id, t]);
 
   const handleAvailabilityChange = useCallback(
     async (value: boolean): Promise<void> => {
@@ -444,6 +454,10 @@ export function useMessagesViewModel(): MessagesViewModelState {
   return {
     isMobile,
     loading,
+    messagesLoading,
+    loadingOlder,
+    hasMoreOlder,
+    loadOlderMessages,
     channels,
     messages,
     filteredChannels,

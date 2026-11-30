@@ -11,6 +11,11 @@ import type {
   SearchResult,
 } from "@/types/messages";
 import { listVisibleChannels } from "@/features/messages/api/channelDirectory";
+import {
+  MESSAGE_PAGE_SIZE,
+  sortMessagesChronologically,
+  type ListMessagesQueryOptions,
+} from "@/features/messages/api/listMessagesWindow";
 import { logger } from "@/utils/logger";
 
 const ProfileSchema = z.object({
@@ -277,9 +282,11 @@ async function updateLastRead(channelId: string, userId: string) {
 async function listMessages(
   channelId: string,
   userId: string,
-  options?: { limit?: number; after?: string },
+  options?: ListMessagesQueryOptions,
 ): Promise<Message[]> {
   await ensureChannelMembership(channelId, userId);
+
+  const limit = options?.limit ?? MESSAGE_PAGE_SIZE;
 
   let query = supabase
     .from("messages")
@@ -289,15 +296,20 @@ async function listMessages(
       senderprofile:profiles!messages_sender_id_fkey(first_name, last_name, avatar_url)
     `,
     )
-    .eq("channel_id", channelId)
-    .order("created_at", { ascending: true });
+    .eq("channel_id", channelId);
 
-  // Pagination support (Phase 4 optimization)
   if (options?.after) {
-    query = query.gt("created_at", options.after);
-  }
-  if (options?.limit) {
-    query = query.limit(options.limit);
+    query = query
+      .gt("created_at", options.after)
+      .order("created_at", { ascending: true })
+      .limit(limit);
+  } else if (options?.before) {
+    query = query
+      .lt("created_at", options.before)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+  } else {
+    query = query.order("created_at", { ascending: false }).limit(limit);
   }
 
   const { data, error } = await query;
@@ -312,7 +324,10 @@ async function listMessages(
       : (message.reply_to_message ?? null),
   }));
 
-  return normalized as Message[];
+  if (options?.after != null) {
+    return normalized as Message[];
+  }
+  return sortMessagesChronologically(normalized as Message[]);
 }
 
 // Phase 5: Zod schemas for message input validation

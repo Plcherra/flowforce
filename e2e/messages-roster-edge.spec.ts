@@ -212,6 +212,33 @@ async function injectRosterChannels(page: Page) {
       });
       return;
     }
+    const url = route.request().url();
+    const updatedUnread = "2026-11-22T14:00:00.000Z";
+    const updatedRead = "2026-11-22T08:00:00.000Z";
+    if (url.includes(GROUP_ALPHA_ID)) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([{ channel_id: GROUP_ALPHA_ID, created_at: updatedUnread }]),
+      });
+      return;
+    }
+    if (url.includes(GROUP_BETA_ID)) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([{ channel_id: GROUP_BETA_ID, created_at: updatedRead }]),
+      });
+      return;
+    }
+    if (url.includes(DIRECT_ID)) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([{ channel_id: DIRECT_ID, created_at: updatedRead }]),
+      });
+      return;
+    }
     await fulfillGetWithJson(route, () => []);
   });
 }
