@@ -130,7 +130,7 @@ export function MessagesBoard({ vm }: MessagesBoardProps) {
             onShowChannelSettings={() => vm.setShowChannelSettings(true)}
             onSendMessage={vm.handleSendMessage}
             onThreadMessage={vm.handleThreadMessage}
-            currentUserId={vm.profile?.id ?? null}
+            viewerIds={vm.viewerIds}
             onDeleteMessage={vm.handleDeleteMessage}
             onUpdateMessage={vm.handleUpdateMessage}
           />
