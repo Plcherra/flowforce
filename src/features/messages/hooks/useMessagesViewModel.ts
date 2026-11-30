@@ -21,7 +21,7 @@ import type {
   ThreadMessage,
 } from "@/types/messages";
 import { threadReplyDraft } from "@/features/messages/threadReplies";
-import { chatIsUnread, directChatTitle } from "@/features/messages/channelScope";
+import { filterRosterChannels } from "@/features/messages/rosterFilters";
 import { logger } from "@/utils/logger";
 import { useAvailabilityStatus } from "./useAvailabilityStatus";
 import { useChannelActions } from "./useChannelActions";
@@ -235,36 +235,19 @@ export function useMessagesViewModel(): MessagesViewModelState {
     ].includes(role);
   }, [profile?.role]);
 
-  const filteredChannels = useMemo<MessageChannel[]>(() => {
-    const uid = profile?.id;
-    let list = channels.slice();
-
-    if (activeFilter === "unread") {
-      list = list.filter((channel) =>
-        chatIsUnread(channel, uid, currentChannelId),
-      );
-    }
-
-    if (activeFilter === "teams") {
-      list = list.filter((channel) => channel.type !== "direct");
-    }
-
-    if (query.trim()) {
-      const keyword = query.toLowerCase();
-      list = list.filter((channel) => {
-        const title = directChatTitle(channel, uid, t("messages.teamMember"));
-        const groupLabel = t("messages.groupChip", { name: channel.name ?? "" });
-        const haystack = `${title} ${groupLabel} ${channel.description ?? ""}`.toLowerCase();
-        return haystack.includes(keyword);
-      });
-    }
-
-    return list.sort((left, right) => {
-      const leftStamp = left.latest_message_at ?? left.updated_at;
-      const rightStamp = right.latest_message_at ?? right.updated_at;
-      return new Date(rightStamp).getTime() - new Date(leftStamp).getTime();
-    });
-  }, [channels, activeFilter, currentChannelId, query, profile?.id, t]);
+  const filteredChannels = useMemo<MessageChannel[]>(
+    () =>
+      filterRosterChannels({
+        channels,
+        activeFilter,
+        query,
+        userId: profile?.id,
+        openChannelId: currentChannelId,
+        teamMemberFallback: t("messages.teamMember"),
+        groupChipLabel: (name) => t("messages.groupChip", { name }),
+      }),
+    [activeFilter, channels, currentChannelId, profile?.id, query, t],
+  );
 
   const handleAvailabilityChange = useCallback(
     async (value: boolean): Promise<void> => {
