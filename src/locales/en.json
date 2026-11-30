@@ -3234,7 +3234,7 @@
     "description": "Description",
     "draft": "Draft",
     "scheduled": "Scheduled",
-    "due": "Due:",
+    "due": "Due",
     "dueThisWeek": "Due This Week",
     "dueToday": "Due Today",
     "dueTomorrow": "Due Tomorrow",
@@ -3586,6 +3586,7 @@
     "peopleAndVisibility": "People & visibility",
     "filters": "Filters",
     "moreActions": "More actions",
+    "typeLabel": "Type",
     "remindersAndActivity": "Reminders & activity"
   },
   "shell": {

@@ -3234,7 +3234,7 @@
     "description": "Description",
     "draft": "Brouillon",
     "scheduled": "Planifié",
-    "due": "Échéance :",
+    "due": "Échéance",
     "dueThisWeek": "Échéance cette semaine",
     "dueToday": "Échéance aujourd'hui",
     "dueTomorrow": "Échéance demain",
@@ -3586,6 +3586,7 @@
     "peopleAndVisibility": "Personnes et visibilité",
     "filters": "Filtres",
     "moreActions": "Plus d’actions",
+    "typeLabel": "Type",
     "remindersAndActivity": "Rappels et activité"
   },
   "shell": {

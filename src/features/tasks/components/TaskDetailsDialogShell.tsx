@@ -51,6 +51,7 @@ interface TaskDetailsDialogShellProps {
   pendingTarget: WorkflowStatus | null;
   onStatusChange: (target: WorkflowStatus) => void;
   onDelete?: () => void;
+  deletingTask?: boolean;
   onFillForm?: () => void;
   canEdit?: boolean;
   linkedFormId?: string;
@@ -71,6 +72,7 @@ export function TaskDetailsDialogShell({
   pendingTarget,
   onStatusChange,
   onDelete,
+  deletingTask = false,
   onFillForm,
   canEdit,
   linkedFormId,
@@ -194,9 +196,11 @@ export function TaskDetailsDialogShell({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="text-destructive"
+                      disabled={deletingTask}
+                      data-testid="task-details-delete"
                       onClick={onDelete}
                     >
-                      {t("tasks.delete")}
+                      {deletingTask ? t("tasks.deleting") : t("tasks.delete")}
                     </DropdownMenuItem>
                   </>
                 ) : null}

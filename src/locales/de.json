@@ -3234,7 +3234,7 @@
     "description": "Beschreibung",
     "draft": "Entwurf",
     "scheduled": "Geplant",
-    "due": "Fällig:",
+    "due": "Fällig",
     "dueThisWeek": "Diese Woche fällig",
     "dueToday": "Heute fällig",
     "dueTomorrow": "Morgen fällig",
@@ -3586,6 +3586,7 @@
     "peopleAndVisibility": "Personen & Sichtbarkeit",
     "filters": "Filter",
     "moreActions": "Weitere Aktionen",
+    "typeLabel": "Typ",
     "remindersAndActivity": "Erinnerungen & Aktivität"
   },
   "shell": {

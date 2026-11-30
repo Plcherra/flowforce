@@ -51,6 +51,7 @@ export function TaskDetailsDialog({
       pendingTarget={controller.pendingTarget}
       onStatusChange={(target) => void controller.handleStatusChange(target)}
       onDelete={() => void controller.handleDeleteTask()}
+      deletingTask={controller.deletingTask}
       onFillForm={
         controller.linkedFormId && onFillForm
           ? () => onFillForm(controller.linkedFormId!)

@@ -163,7 +163,7 @@ export function TasksAllTasksPanel({
         </div>
       )}
 
-      <TasksBelowListSection isMobile={isMobile} />
+      <TasksBelowListSection />
     </div>
   );
 }

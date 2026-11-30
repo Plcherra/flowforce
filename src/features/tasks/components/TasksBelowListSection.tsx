@@ -23,26 +23,9 @@ const TaskActivityFeed = lazy(() =>
   })),
 );
 
-interface TasksBelowListSectionProps {
-  isMobile: boolean;
-}
-
-export function TasksBelowListSection({ isMobile }: TasksBelowListSectionProps) {
+export function TasksBelowListSection() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-
-  if (isMobile) {
-    return (
-      <div className="space-y-3" data-testid="tasks-below-list">
-        <Suspense fallback={<ReminderListSkeleton />}>
-          <RemindersPanel />
-        </Suspense>
-        <Suspense fallback={<ActivityFeedSkeleton />}>
-          <TaskActivityFeed />
-        </Suspense>
-      </div>
-    );
-  }
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} data-testid="tasks-below-list">

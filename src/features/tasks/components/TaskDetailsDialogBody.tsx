@@ -1,14 +1,5 @@
-import { format } from "date-fns";
-import { CheckCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Collapsible,
@@ -16,9 +7,9 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { TaskTimeline } from "./TaskTimeline";
-import { TaskDetailsExecutionCard } from "./TaskDetailsExecutionCard";
 import { TaskAudienceFields } from "./TaskAudienceFields";
 import { TaskDetailsCommentsPanel } from "./TaskDetailsCommentsPanel";
+import { TaskDetailsDetailsPanel } from "./TaskDetailsDetailsPanel";
 import type { useTaskDetailsController } from "@/features/tasks/hooks/useTaskDetailsController";
 
 type Controller = ReturnType<typeof useTaskDetailsController>;
@@ -31,19 +22,10 @@ export function TaskDetailsDialogBody({ controller }: TaskDetailsDialogBodyProps
   const {
     t,
     can,
-    canEdit,
     currentTask,
-    assignmentValue,
     viewAudience,
     editAudience,
     savingAudience,
-    updatingAssignment,
-    executionForm,
-    setExecutionForm,
-    dueBy,
-    setDueBy,
-    savingExecution,
-    deletingTask,
     comments,
     loadingComments,
     commentsError,
@@ -51,16 +33,11 @@ export function TaskDetailsDialogBody({ controller }: TaskDetailsDialogBodyProps
     newComment,
     setNewComment,
     commentTranslations,
-    optionsLoading,
     assignees,
     positions,
     roles,
     departments,
-    shopTimeZone,
-    handleSaveExecution,
     handleSaveAudience,
-    handleDeleteTask,
-    handleAssigneeChange,
     handleAddComment,
     refreshComments,
     setViewAudience,
@@ -89,58 +66,8 @@ export function TaskDetailsDialogBody({ controller }: TaskDetailsDialogBodyProps
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="details" className="mt-3 space-y-3">
-          <div className="space-y-2 border-b border-border pb-3">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {t("tasks.assignee")}
-            </span>
-            <Select
-              value={assignmentValue}
-              onValueChange={handleAssigneeChange}
-              disabled={!canEdit || optionsLoading || updatingAssignment}
-            >
-              <SelectTrigger className="h-8">
-                <SelectValue placeholder={t("tasks.selectTeamMember")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t("tasks.unassigned")}</SelectItem>
-                {assignees.map((assignee) => (
-                  <SelectItem key={assignee.id} value={assignee.id}>
-                    {assignee.first_name} {assignee.last_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {canEdit ? (
-            <TaskDetailsExecutionCard
-              executionForm={executionForm}
-              onExecutionFormChange={setExecutionForm}
-              dueBy={dueBy}
-              onDueByChange={setDueBy}
-              shopTimeZone={shopTimeZone}
-              onSave={() => void handleSaveExecution()}
-              savingExecution={savingExecution}
-              onDelete={() => void handleDeleteTask()}
-              deletingTask={deletingTask}
-            />
-          ) : (
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between gap-4 border-b border-border pb-2">
-                <dt className="text-muted-foreground">{t("tasks.created")}</dt>
-                <dd>{format(new Date(currentTask.created_at), "MMM dd, yyyy")}</dd>
-              </div>
-              {currentTask.completed_at ? (
-                <div className="flex justify-between gap-4 border-b border-border pb-2">
-                  <dt className="text-muted-foreground">{t("tasks.completed")}</dt>
-                  <dd className="flex items-center gap-1">
-                    <CheckCircle className="h-3.5 w-3.5" />
-                    {format(new Date(currentTask.completed_at), "MMM dd, yyyy")}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          )}
+        <TabsContent value="details" className="mt-3">
+          <TaskDetailsDetailsPanel controller={controller} />
         </TabsContent>
 
         <TabsContent value="people" className="mt-3 space-y-3">

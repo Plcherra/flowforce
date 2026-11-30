@@ -3234,7 +3234,7 @@
     "description": "Descripción",
     "draft": "Borrador",
     "scheduled": "Programado",
-    "due": "Vence:",
+    "due": "Vence",
     "dueThisWeek": "Vence esta semana",
     "dueToday": "Vence hoy",
     "dueTomorrow": "Vence mañana",
@@ -3586,6 +3586,7 @@
     "peopleAndVisibility": "Personas y visibilidad",
     "filters": "Filtros",
     "moreActions": "Más acciones",
+    "typeLabel": "Tipo",
     "remindersAndActivity": "Recordatorios y actividad"
   },
   "shell": {
