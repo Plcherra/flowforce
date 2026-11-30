@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,11 +33,17 @@ interface Reaction {
   created_at: string;
 }
 
+export interface MessageReactionsHandle {
+  openEmojiPicker: () => void;
+}
+
 interface MessageReactionsProps {
   messageId: string;
   className?: string;
-  /** Hide the add control until hover, focus, or long-press on the message row. */
+  /** Hide the add control until hover or focus on the message row (desktop). */
   revealOnInteraction?: boolean;
+  /** Hide inline add control (mobile long-press sheet opens picker). */
+  hideAddControl?: boolean;
 }
 
 const COMMON_EMOJIS = [
@@ -47,11 +59,16 @@ const COMMON_EMOJIS = [
   "👏",
 ];
 
-export function MessageReactions({
-  messageId,
-  className = "",
-  revealOnInteraction = false,
-}: MessageReactionsProps) {
+export const MessageReactions = forwardRef<MessageReactionsHandle, MessageReactionsProps>(
+  function MessageReactions(
+    {
+      messageId,
+      className = "",
+      revealOnInteraction = false,
+      hideAddControl = false,
+    },
+    ref,
+  ) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { user } = useAuth();
@@ -59,6 +76,10 @@ export function MessageReactions({
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [loading, setLoading] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
+  useImperativeHandle(ref, () => ({
+    openEmojiPicker: () => setShowEmojiPicker(true),
+  }));
 
   const fetchReactions = useCallback(async (targetMessageId: string) => {
     try {
@@ -196,7 +217,7 @@ export function MessageReactions({
   const reactionEntries = Object.values(groupedReactions);
 
   const addHiddenUntilInteract =
-    revealOnInteraction && reactionEntries.length === 0;
+    revealOnInteraction && !hideAddControl && reactionEntries.length === 0;
 
   const reactionButton = (reaction: (typeof reactionEntries)[number]) => (
     <Button
@@ -216,23 +237,27 @@ export function MessageReactions({
     </Button>
   );
 
-  const addButton = (
+  const emojiPicker = (
     <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={cn(
-            "h-6 rounded-full px-2 hover:bg-primary/10",
-            revealOnInteraction &&
-              "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [.group\\/message:active_&]:opacity-100",
-          )}
-          disabled={loading}
-          aria-label={t("messages.addEmoji")}
-        >
-          <Plus className="h-3 w-3" />
-        </Button>
+        {hideAddControl ? (
+          <button type="button" className="sr-only" tabIndex={-1} aria-hidden />
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "h-6 rounded-full px-2 hover:bg-primary/10",
+              revealOnInteraction &&
+                "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100",
+            )}
+            disabled={loading}
+            aria-label={t("messages.addEmoji")}
+          >
+            <Plus className="h-3 w-3" />
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-2" align="start">
         <div className="grid grid-cols-5 gap-1">
@@ -256,7 +281,7 @@ export function MessageReactions({
       className={cn(
         "flex flex-wrap items-center gap-1",
         addHiddenUntilInteract &&
-          "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [.group\\/message:active_&]:opacity-100",
+          "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100",
         className,
       )}
     >
@@ -272,15 +297,17 @@ export function MessageReactions({
           reactionButton(reaction)
         ),
       )}
-      {!isMobile ? (
+      {hideAddControl ? (
+        emojiPicker
+      ) : !isMobile ? (
         <Tooltip>
-          <TooltipTrigger asChild>{addButton}</TooltipTrigger>
+          <TooltipTrigger asChild>{emojiPicker}</TooltipTrigger>
           <TooltipContent side="top" className="text-xs">
             {t("messages.addEmoji")}
           </TooltipContent>
         </Tooltip>
       ) : (
-        addButton
+        emojiPicker
       )}
     </div>
   );
@@ -288,4 +315,5 @@ export function MessageReactions({
   if (isMobile) return body;
 
   return <TooltipProvider delayDuration={200}>{body}</TooltipProvider>;
-}
+  },
+);

@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Users, MessageSquare } from "lucide-react";
+import { Plus, MessageSquare, Users } from "lucide-react";
+import { ChatListAvatar } from "@/features/messages/components/chatListAvatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -188,7 +189,10 @@ function ChatSection({
               onClick={() => onChannelSelect(channel.id)}
               aria-pressed={currentChannelId === channel.id}
             >
-              <ChannelRowAvatar direct={direct} label={label} />
+              <ChatListAvatar
+                initials={direct ? label.trim().charAt(0).toUpperCase() : (channel.name ?? "G").charAt(0).toUpperCase()}
+                group={!direct}
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">
@@ -218,19 +222,5 @@ function ChatSection({
         })
       )}
     </section>
-  );
-}
-
-function ChannelRowAvatar({ direct, label }: { direct: boolean; label: string }) {
-  return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-      {direct ? (
-        <span className="text-xs font-semibold text-foreground">
-          {label.trim().charAt(0).toUpperCase()}
-        </span>
-      ) : (
-        <Users className="h-3.5 w-3.5" />
-      )}
-    </div>
   );
 }

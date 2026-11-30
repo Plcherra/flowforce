@@ -4677,6 +4677,7 @@
     "members": "Membros:",
     "message": "Mensagem",
     "messageChannel": "Mensagem para {{name}}",
+    "messageActions": "Ações da mensagem",
     "messageContent": "Conteúdo da mensagem",
     "messageCount": "{{count}} mensagens",
     "messageNotSent": "Mensagem não enviada",

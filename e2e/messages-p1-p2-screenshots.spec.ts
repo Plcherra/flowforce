@@ -60,6 +60,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/messages");
+  await waitForMessagesRoster(page);
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-desktop-list-1280.png"),
     fullPage: false,
@@ -82,6 +83,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/messages");
+  await waitForMessagesRoster(page);
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-phone-list-390.png"),
     fullPage: false,
@@ -98,11 +100,24 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await expect(
     composer.getByRole("button", { name: /send/i }),
   ).toBeVisible();
+  await expect(page.getByTestId("chat-edit")).toHaveCount(0);
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-phone-thread-390.png"),
     fullPage: false,
   });
 });
+
+async function waitForMessagesRoster(page: Page) {
+  await expect(page.getByRole("heading", { name: /^Messages$/i })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText(/loading your profile/i)).toHaveCount(0, {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("chat-channel").first()).toBeVisible({
+    timeout: 60_000,
+  });
+}
 
 async function expectOwnMessagesRightAligned(page: Page) {
   const ownTexts = [

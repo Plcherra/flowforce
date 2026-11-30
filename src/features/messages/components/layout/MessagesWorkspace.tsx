@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link } from "@/lib/router-adapter";
-import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MessagesViewModel } from "../../hooks/useMessagesViewModel";
 import { MessagesDesktopLayout } from "./MessagesDesktopLayout";
@@ -40,44 +39,37 @@ export function MessagesWorkspace({ vm }: MessagesWorkspaceProps) {
       )}
     >
       {!mobileThreadOpen ? (
-      <header className="shrink-0 border-b bg-background px-4 py-3 sm:px-5">
+      <header className="shrink-0 border-b bg-background px-4 py-2.5 sm:px-5">
         <MessagesReconnectBanner visible={!vm.liveUpdatesConnected} />
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="mr-auto text-lg font-semibold">{t("common.messages")}</h1>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={t("messages.searchMessages")}
-            data-testid="messages-search-open"
-            onClick={() => vm.setShowMessageSearch(true)}
-          >
-            <Search className="h-4 w-4" />
-          </Button>
-          {canSend ? (
-            <Button
-              size="sm"
-              variant={vm.showDirectMessageDialog ? "default" : "outline"}
-              data-testid="new-chat"
-              onClick={() => {
-                vm.closeThread();
-                vm.setShowDirectMessageDialog(true);
-                if (vm.isMobile) {
-                  vm.setCurrentChannelId(null);
-                  vm.setShowMobileSidebar(true);
-                }
-              }}
-            >
-              {t("messages.newChat")}
+        <div className="flex items-center gap-2">
+          <h1 className="text-lg font-semibold">{t("common.messages")}</h1>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            {canSend ? (
+              <Button
+                size="sm"
+                variant={vm.showDirectMessageDialog ? "default" : "outline"}
+                data-testid="new-chat"
+                onClick={() => {
+                  vm.closeThread();
+                  vm.setShowDirectMessageDialog(true);
+                  if (vm.isMobile) {
+                    vm.setCurrentChannelId(null);
+                    vm.setShowMobileSidebar(true);
+                  }
+                }}
+              >
+                {t("messages.newChat")}
+              </Button>
+            ) : null}
+            <Button size="sm" variant="ghost" asChild>
+              <Link to="/app/company-updates">{t("common.companyUpdates")}</Link>
             </Button>
-          ) : null}
-          <Button size="sm" variant="ghost" asChild>
-            <Link to="/app/company-updates">{t("common.companyUpdates")}</Link>
-          </Button>
+          </div>
         </div>
 
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+            className="inline-flex shrink-0 rounded-lg border bg-muted/40 p-0.5"
             role="tablist"
             aria-label={t("messages.chatFilters")}
           >
@@ -104,17 +96,16 @@ export function MessagesWorkspace({ vm }: MessagesWorkspaceProps) {
             ))}
           </div>
 
-          <div className="w-full sm:ml-auto sm:max-w-xs">
-            <Label htmlFor="message-roster-search" className="sr-only">
-              {t("messages.searchChats")}
-            </Label>
-            <Input
-              id="message-roster-search"
-              value={vm.query}
-              onChange={(event) => vm.setQuery(event.target.value)}
-              placeholder={t("messages.searchChats")}
-            />
-          </div>
+          <Label htmlFor="message-roster-search" className="sr-only">
+            {t("messages.searchChats")}
+          </Label>
+          <Input
+            id="message-roster-search"
+            className="h-8 min-w-[10rem] flex-1 sm:max-w-[14rem]"
+            value={vm.query}
+            onChange={(event) => vm.setQuery(event.target.value)}
+            placeholder={t("messages.searchChats")}
+          />
         </div>
 
         {vm.channels.length > 0 && vm.filteredChannels.length === 0 ? (
