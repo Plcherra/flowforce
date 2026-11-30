@@ -77,12 +77,7 @@ export function useMobilePushNotifications({
         );
 
         const permissions = await PushNotifications.checkPermissions();
-        const receive =
-          permissions.receive === "prompt"
-            ? (await PushNotifications.requestPermissions()).receive
-            : permissions.receive;
-
-        if (receive === "granted") {
+        if (permissions.receive === "granted") {
           await PushNotifications.register();
         }
       } catch (error) {

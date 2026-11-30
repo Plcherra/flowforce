@@ -9,7 +9,12 @@ export const mobileCapacitorShell = {
     "127.0.0.1",
     "*.flowforce.app",
     "flowforce.app",
+    "flowforce.uk",
+    "www.flowforce.uk",
+    "*.flowforce.uk",
   ],
+  productionServerUrl: "https://flowforce.uk",
+  nativeAuthCallbackUrl: "com.flowforce.app://auth/callback",
   scripts: [
     "mobile:cap:sync",
     "mobile:cap:doctor",
@@ -43,6 +48,8 @@ export function isMobileCapacitorShellReady() {
     mobileCapacitorShell.platforms.includes("ios") &&
     mobileCapacitorShell.platforms.includes("android") &&
     mobileCapacitorShell.allowedOrigins.includes("localhost") &&
+    mobileCapacitorShell.allowedOrigins.includes("flowforce.uk") &&
+    mobileCapacitorShell.productionServerUrl === "https://flowforce.uk" &&
     mobileCapacitorShell.serverUrlEnv === "CAPACITOR_SERVER_URL"
   );
 }

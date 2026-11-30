@@ -3569,6 +3569,17 @@
     "unableCreateNotification": "Impossible de créer la notification.",
     "errorCode": "Code d'erreur : {{code}}"
   },
+  "mobile": {
+    "native": {
+      "offlineTitle": "Pas de connexion",
+      "offlineBody": "FlowForce a besoin d’Internet pour charger votre espace de travail dans l’application mobile. Vérifiez le réseau et réessayez.",
+      "offlineRetry": "Réessayer",
+      "pushPromptTitle": "Suivez le travail urgent",
+      "pushPromptBody": "Activez les notifications pour les tâches, les changements de planning, les messages et les validations.",
+      "pushPromptEnable": "Activer les notifications",
+      "pushPromptDismiss": "Plus tard"
+    }
+  },
   "shell": {
     "accountSetupRequired": "Configuration du compte requise",
     "clear": "Effacer",

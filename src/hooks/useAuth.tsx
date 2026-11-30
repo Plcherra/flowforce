@@ -33,10 +33,9 @@ import { AuthError, UserMetadata } from "@/types/common";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/config";
 import { logger } from "@/utils/logger";
 import {
-  getMobilePasswordResetRedirectUrl,
-  getMobileSignUpRedirectUrl,
   registerMobileAppResumeHandler,
 } from "@/services/mobile/mobileAuthRouting";
+import { getMobileAuthEmailRedirectUrl } from "@/services/mobile/mobileNativeDeepLink";
 import { sameAuthSession, sameAuthUser } from "@/hooks/resumeStability";
 
 interface AuthContextType {
@@ -324,7 +323,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastName: string,
     metadata: UserMetadata = {} as UserMetadata,
   ) => {
-    const redirectUrl = getMobileSignUpRedirectUrl();
+    const redirectUrl = getMobileAuthEmailRedirectUrl("signup");
 
     try {
       const { error } = await supabase.auth.signUp({
@@ -370,7 +369,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resetPassword = async (email: string) => {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: getMobilePasswordResetRedirectUrl(),
+        redirectTo: getMobileAuthEmailRedirectUrl("password_reset"),
       });
 
       if (error) {

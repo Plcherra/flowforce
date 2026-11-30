@@ -183,6 +183,14 @@ jobs:
             --tag flowforce-web:ci \
             .
 
+      - name: Mobile Capacitor contract
+        run: npm run check:mobile-capacitor
+
+      - name: Capacitor sync
+        env:
+          CAPACITOR_SERVER_URL: https://flowforce.uk
+        run: npx cap sync
+
       - name: Mobile Android build gate
         shell: bash
         env:

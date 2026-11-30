@@ -190,6 +190,15 @@
   }
 }
 
+html.capacitor-native {
+  --native-safe-top: env(safe-area-inset-top);
+  --native-safe-bottom: env(safe-area-inset-bottom);
+}
+
+html.capacitor-native body {
+  overscroll-behavior-y: none;
+}
+
 @layer components {
   .app-viewport {
     height: 100dvh;

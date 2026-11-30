@@ -3569,6 +3569,17 @@
     "unableCreateNotification": "Hinweis konnte nicht erstellt werden.",
     "errorCode": "Fehlercode: {{code}}"
   },
+  "mobile": {
+    "native": {
+      "offlineTitle": "Keine Verbindung",
+      "offlineBody": "FlowForce braucht eine Internetverbindung, um Ihren Arbeitsbereich in der mobilen App zu laden. Prüfen Sie das Netzwerk und versuchen Sie es erneut.",
+      "offlineRetry": "Erneut versuchen",
+      "pushPromptTitle": "Dringende Arbeit im Blick",
+      "pushPromptBody": "Aktivieren Sie Benachrichtigungen für Aufgaben, Planänderungen, Nachrichten und Freigaben.",
+      "pushPromptEnable": "Benachrichtigungen aktivieren",
+      "pushPromptDismiss": "Nicht jetzt"
+    }
+  },
   "shell": {
     "accountSetupRequired": "Kontoeinrichtung erforderlich",
     "clear": "Leeren",

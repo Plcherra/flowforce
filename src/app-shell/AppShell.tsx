@@ -11,6 +11,7 @@ import { appEnv } from "@/lib/env";
 import { TenantSetupRequired } from "@/app-shell/tenant/TenantSetupRequired";
 import { useMobilePushNotifications } from "@/hooks/useMobilePushNotifications";
 import { MobileOfflineQueueStatus } from "@/app-shell/mobile/MobileOfflineQueueStatus";
+import { MobilePushPermissionPrompt } from "@/app-shell/mobile/MobilePushPermissionPrompt";
 import { CompanyThemeSync } from "@/app-shell/theme/CompanyThemeSync";
 import { IdleSessionGuard } from "@/app-shell/auth/IdleSessionGuard";
 import { EmployeeAvailabilityOnboarding } from "@/features/onboarding/components/EmployeeAvailabilityOnboarding";
@@ -65,6 +66,7 @@ export default function AppShell({ children }: AppShellProps) {
       </header>
 
       <main className="bottom-icon-nav-pad min-h-0 flex-1 overflow-y-auto">
+        <MobilePushPermissionPrompt userId={user.id} />
         <div className="px-4 pt-4">
           <EmployeeAvailabilityOnboarding />
         </div>

@@ -3569,6 +3569,17 @@
     "unableCreateNotification": "Impossibile creare l'avviso.",
     "errorCode": "Codice errore: {{code}}"
   },
+  "mobile": {
+    "native": {
+      "offlineTitle": "Nessuna connessione",
+      "offlineBody": "FlowForce ha bisogno di Internet per caricare l’area di lavoro nell’app mobile. Controlla la rete e riprova.",
+      "offlineRetry": "Riprova",
+      "pushPromptTitle": "Resta aggiornato sul lavoro urgente",
+      "pushPromptBody": "Attiva le notifiche per attività, cambi di turno, messaggi e approvazioni.",
+      "pushPromptEnable": "Attiva notifiche",
+      "pushPromptDismiss": "Non ora"
+    }
+  },
   "shell": {
     "accountSetupRequired": "Configurazione dell'account necessaria",
     "clear": "Cancella",

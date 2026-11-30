@@ -71,8 +71,7 @@ requireIncludes(
   [
     "exchangeCodeForSession",
     "registerMobileAppResumeHandler",
-    "getMobileSignUpRedirectUrl",
-    "getMobilePasswordResetRedirectUrl",
+    "getMobileAuthEmailRedirectUrl",
     "app_resume",
     "mobile-app-shell",
   ],

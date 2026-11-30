@@ -3569,6 +3569,17 @@
     "unableCreateNotification": "Unable to create notification.",
     "errorCode": "Error code: {{code}}"
   },
+  "mobile": {
+    "native": {
+      "offlineTitle": "No connection",
+      "offlineBody": "FlowForce needs an internet connection to load your workspace in the mobile app. Check your network and try again.",
+      "offlineRetry": "Try again",
+      "pushPromptTitle": "Stay on top of urgent work",
+      "pushPromptBody": "Turn on notifications for tasks, schedule changes, messages, and approvals.",
+      "pushPromptEnable": "Enable notifications",
+      "pushPromptDismiss": "Not now"
+    }
+  },
   "shell": {
     "accountSetupRequired": "Account setup required",
     "clear": "Clear",

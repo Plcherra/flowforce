@@ -102,6 +102,7 @@
     "check:local": "npm run check:architecture && npm run check:roles && npm run check:settings && npm run check:audit && npm run check:billing && npm run check:lifecycle && npm run check:support && npm run check:security-review && npm run check:brand-mentions && npm run check:integration-strategy && npm run check:csv-import-framework && npm run check:workforce-migration && npm run check:checklist-migration && npm run check:marketman-migration && npm run check:pos-integration-foundation && npm run check:accounting-payroll-integrations && npm run check:public-api-webhooks && npm run check:integration-monitoring && npm run check:migration-integration-signoff && npm run check:production-runtime && npm run check:docker-baseline && npm run check:reverse-proxy-tls && npm run check:vps-deploy-scripts && npm run check:database-backup-restore && npm run check:monitoring-logging && npm run check:performance-load-baseline && npm run check:release-gates && npm run check:visible-modules && npm run check:cost-engine && npm run check:inventory-reliability && npm run check:production-costing && npm run check:counts-stock && npm run check:purchasing-flow && npm run check:waste-intelligence && npm run check:schedule-labor-cost && npm run check:unified-shift-profitability && npm run check:owner-financial-overview && npm run check:cost-engine-signoff && npm run check:operations-workflow-domain && npm run check:sop-checklist-builder && npm run check:recurring-operations-calendar && npm run check:field-execution-ui && npm run check:manager-review-queue && npm run check:incident-issue-tracking && npm run check:compliance-packs && npm run check:workflow-automation-hooks && npm run check:execution-quality && npm run check:operations-workflow-signoff && npm run check:ai-governance && npm run check:ai-context && npm run check:ai-prompt-contracts && npm run check:ai-manager-briefing && npm run check:ai-scheduling-assistant && npm run check:ai-inventory-waste-assistant && npm run check:ai-compliance-workflow-assistant && npm run check:ai-learning-loop && npm run check:ai-observability && npm run check:ai-copilot-signoff && npm run check:mobile-strategy && npm run check:mobile-responsive-baseline && npm run check:mobile-capacitor && npm run check:mobile-auth-routing && npm run check:mobile-core-workflows && npm run check:mobile-push-notifications && npm run check:mobile-offline-queue && npm run check:mobile-offline-critical-workflows && npm run check:mobile-app-store-readiness && npm run check:mobile-native-future && npm run typecheck:src",
     "check:release": "npm run check:architecture && npm run check:roles && npm run check:settings && npm run check:audit && npm run check:billing && npm run check:lifecycle && npm run check:support && npm run check:security-review && npm run check:brand-mentions && npm run check:integration-strategy && npm run check:csv-import-framework && npm run check:workforce-migration && npm run check:checklist-migration && npm run check:marketman-migration && npm run check:pos-integration-foundation && npm run check:accounting-payroll-integrations && npm run check:public-api-webhooks && npm run check:integration-monitoring && npm run check:migration-integration-signoff && npm run check:production-runtime && npm run check:docker-baseline && npm run check:reverse-proxy-tls && npm run check:vps-deploy-scripts && npm run check:database-backup-restore && npm run check:monitoring-logging && npm run check:performance-load-baseline && npm run check:release-gates && npm run check:visible-modules && npm run check:cost-engine && npm run check:inventory-reliability && npm run check:production-costing && npm run check:counts-stock && npm run check:purchasing-flow && npm run check:waste-intelligence && npm run check:schedule-labor-cost && npm run check:unified-shift-profitability && npm run check:owner-financial-overview && npm run check:cost-engine-signoff && npm run check:operations-workflow-domain && npm run check:sop-checklist-builder && npm run check:recurring-operations-calendar && npm run check:field-execution-ui && npm run check:manager-review-queue && npm run check:incident-issue-tracking && npm run check:compliance-packs && npm run check:workflow-automation-hooks && npm run check:execution-quality && npm run check:operations-workflow-signoff && npm run check:ai-governance && npm run check:ai-context && npm run check:ai-prompt-contracts && npm run check:ai-manager-briefing && npm run check:ai-scheduling-assistant && npm run check:ai-inventory-waste-assistant && npm run check:ai-compliance-workflow-assistant && npm run check:ai-learning-loop && npm run check:ai-observability && npm run check:ai-copilot-signoff && npm run check:mobile-strategy && npm run check:mobile-responsive-baseline && npm run check:mobile-capacitor && npm run check:mobile-auth-routing && npm run check:mobile-core-workflows && npm run check:mobile-push-notifications && npm run check:mobile-offline-queue && npm run check:mobile-offline-critical-workflows && npm run check:mobile-app-store-readiness && npm run check:mobile-native-future && npm run typecheck && npm run build && npm run check:supabase",
     "mobile:cap:sync": "cap sync",
+    "mobile:cap:assets": "capacitor-assets generate --assetPath assets --ios --android",
     "mobile:cap:doctor": "cap doctor",
     "mobile:ios:open": "cap open ios",
     "mobile:android:sync": "cap sync android && node scripts/patch-android-gradle-warnings.mjs",
@@ -134,9 +135,14 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.6.0",
     "@capacitor/ios": "^8.6.0",
+    "@capacitor/network": "^8.0.1",
     "@capacitor/push-notifications": "^8.1.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.2.2",
@@ -211,6 +217,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^8.6.0",
     "@eslint/js": "^9.39.4",
     "@playwright/test": "^1.56.1",
