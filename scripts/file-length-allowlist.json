@@ -181,7 +181,7 @@
   },
   {
     "path": "src/features/messages/api/messagesRepository.ts",
-    "lines": 651,
+    "lines": 528,
     "ticket": "FF-SPLIT-39"
   },
   {
