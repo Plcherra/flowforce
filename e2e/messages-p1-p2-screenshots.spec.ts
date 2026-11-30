@@ -61,6 +61,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/messages");
   await waitForMessagesRoster(page);
+  await expect(page.getByTestId("chat-channel-unread-dot").first()).toBeVisible();
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-desktop-list-1280.png"),
     fullPage: false,
@@ -84,6 +85,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/messages");
   await waitForMessagesRoster(page);
+  await expect(page.getByTestId("chat-channel-unread-dot").first()).toBeVisible();
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-phone-list-390.png"),
     fullPage: false,

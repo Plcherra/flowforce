@@ -193,30 +193,30 @@ function ChatSection({
                 initials={direct ? label.trim().charAt(0).toUpperCase() : (channel.name ?? "G").charAt(0).toUpperCase()}
                 group={!direct}
               />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {label}
-                  </span>
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{label}</p>
+                  <p className="truncate text-xs text-muted-foreground">{preview}</p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end justify-center gap-1 py-0.5">
                   {timeLabel ? (
                     <time
-                      className="shrink-0 text-[11px] text-muted-foreground"
+                      className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
                       dateTime={channel.latest_message_at ?? undefined}
                     >
                       {timeLabel}
                     </time>
                   ) : null}
+                  {unread ? (
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full bg-primary"
+                      data-testid="chat-channel-unread-dot"
+                      aria-label={t("messages.unreadChat")}
+                      title={t("messages.unreadChat")}
+                    />
+                  ) : null}
                 </div>
-                <p className="truncate text-xs text-muted-foreground">{preview}</p>
               </div>
-              {unread ? (
-                <span
-                  className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground"
-                  aria-label={t("messages.unreadChat")}
-                >
-                  {t("messages.unreadChat")}
-                </span>
-              ) : null}
             </button>
           );
         })
