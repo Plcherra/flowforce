@@ -124,7 +124,20 @@ export async function createTaskNotification(
     throw error;
   }
 
-  return notificationSchema.parse(data);
+  const parsed = notificationSchema.safeParse(data);
+  if (!parsed.success) {
+    logger.error("Task notification response did not match schema", {
+      error: parsed.error,
+      tags: ["error"],
+    });
+    return {
+      ...payload,
+      id: (data as { id?: string })?.id ?? "",
+      created_at: (data as { created_at?: string })?.created_at ?? null,
+      read_at: null,
+    } as TaskNotification;
+  }
+  return parsed.data;
 }
 
 export async function markNotificationAsRead(

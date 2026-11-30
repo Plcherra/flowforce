@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 
 interface TasksBoardSwitchProps {
   mode: "shift" | "all";
@@ -9,25 +8,30 @@ interface TasksBoardSwitchProps {
 export function TasksBoardSwitch({ mode, onChange }: TasksBoardSwitchProps) {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-2 gap-2" data-testid="tasks-board-switch">
-      <Button
-        type="button"
-        variant={mode === "shift" ? "default" : "outline"}
-        className="min-h-11 px-2 text-sm"
-        data-testid="tasks-mode-shift"
-        onClick={() => onChange("shift")}
-      >
-        {t("tasks.myShift")}
-      </Button>
-      <Button
-        type="button"
-        variant={mode === "all" ? "default" : "outline"}
-        className="min-h-11 px-2 text-sm"
-        data-testid="tasks-mode-all"
-        onClick={() => onChange("all")}
-      >
-        {t("tasks.allTasks")}
-      </Button>
+    <div
+      className="inline-flex w-full max-w-md rounded-lg border border-border bg-muted p-1 sm:w-auto"
+      role="group"
+      data-testid="tasks-board-switch"
+    >
+      {(["shift", "all"] as const).map((value) => {
+        const active = mode === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            data-testid={value === "shift" ? "tasks-mode-shift" : "tasks-mode-all"}
+            aria-pressed={active}
+            className={`min-h-9 flex-1 rounded-md px-3 text-sm font-medium transition-colors sm:flex-none sm:px-4 ${
+              active
+                ? "bg-foreground text-background shadow-sm"
+                : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+            }`}
+            onClick={() => onChange(value)}
+          >
+            {value === "shift" ? t("tasks.myShift") : t("tasks.allTasks")}
+          </button>
+        );
+      })}
     </div>
   );
 }

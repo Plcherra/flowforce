@@ -90,6 +90,7 @@ test("all-tasks filters, detail dialog, and below-list panels", async ({ page })
   await expect(page.getByTestId("tasks-kind-filter")).toContainText(/custom/i);
 
   await expect(page.getByTestId("tasks-below-list")).toBeVisible();
+  await page.getByTestId("tasks-below-list-toggle").click();
   await expect(page.getByTestId("reminders-panel")).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: "/opt/cursor/artifacts/tasks-list-below-panels.png" });
 });

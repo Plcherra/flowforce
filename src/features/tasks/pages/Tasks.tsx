@@ -20,7 +20,6 @@ import { calculateDueBadge } from "@/features/tasks/utils/dueDateHelpers";
 import {
   applyReadinessFilter,
   readinessCounts,
-  type ReadinessFilter,
 } from "@/features/tasks/utils/readinessFilters";
 import { useCan } from "@/hooks/useCan";
 import { taskCreateLevel } from "@/features/tasks/utils/taskCreateLevel";
@@ -31,6 +30,14 @@ import type { TaskKindFilter } from "@/features/tasks/utils/taskKind";
 import { useTaskContentTranslations } from "@/features/tasks/hooks/useTaskContentTranslations";
 import { TasksAllTasksPanel } from "@/features/tasks/components/TasksAllTasksPanel";
 import { useTaskSort } from "@/features/tasks/hooks/useTaskSort";
+import { useTaskGroupBy } from "@/features/tasks/hooks/useTaskGroupBy";
+import { useReminders } from "@/features/tasks/hooks/useReminders";
+import {
+  activeReminderTaskIds,
+  applyMissingReminderFilter,
+  countMissingReminderTasks,
+} from "@/features/tasks/utils/taskReminderReadiness";
+import type { TaskReadinessFilter } from "@/features/tasks/components/TasksAllTasksPanel";
 import { sortTaskList } from "@/features/tasks/utils/taskListSort";
 import { TaskCreateMenu } from "@/features/tasks/components/TaskCreateMenu";
 import { ListIssueSync } from "@/features/tasks/components/ListIssueSync";
@@ -74,6 +81,12 @@ export default function Tasks() {
   const { user } = useAuth();
   const shopTimeZone = useShopTimeZone();
   const { sort, setSort } = useTaskSort();
+  const { groupBy, setGroupBy } = useTaskGroupBy();
+  const { reminders } = useReminders();
+  const reminderTaskIds = useMemo(
+    () => activeReminderTaskIds(reminders),
+    [reminders],
+  );
   const { tasks: tasksData, loading, error, refetchTasks, updateStatus } = useTasks();
   const tasks = useMemo(
     () => asArray(tasksData) as TaskListItem[],
@@ -97,9 +110,8 @@ export default function Tasks() {
   const [openFormId, setOpenFormId] = useState<string | null>(null);
   const shift = useMyShiftBoard(shiftTasks);
   const assigneeScope = useTaskAssigneeScope();
-  const [readinessFilter, setReadinessFilter] = useState<ReadinessFilter | null>(
-    null,
-  );
+  const [readinessFilter, setReadinessFilter] =
+    useState<TaskReadinessFilter>(null);
   const [kindFilter, setKindFilter] = useState<TaskKindFilter>("all");
   const {
     statusFilter,
@@ -150,13 +162,16 @@ export default function Tasks() {
   );
 
   const listedTasks = useMemo(() => {
-    const filtered = applyReadinessFilter(
+    let filtered = applyReadinessFilter(
       filteredTasks,
-      readinessFilter,
+      readinessFilter === "missing_reminder" ? null : readinessFilter,
       shopTimeZone,
     );
+    if (readinessFilter === "missing_reminder") {
+      filtered = applyMissingReminderFilter(filtered, reminderTaskIds);
+    }
     return sortTaskList(filtered, sort, shopTimeZone);
-  }, [filteredTasks, readinessFilter, shopTimeZone, sort]);
+  }, [filteredTasks, readinessFilter, reminderTaskIds, shopTimeZone, sort]);
 
   const handleTaskCreated = (task: { id: string; title?: string | null }) => {
     setBoardMode("all");
@@ -168,10 +183,16 @@ export default function Tasks() {
     });
   };
 
-  const viewReadinessCounts = useMemo(
-    () => readinessCounts(statusScopedTasks, shopTimeZone),
-    [statusScopedTasks, shopTimeZone],
-  );
+  const viewReadinessCounts = useMemo(() => {
+    const base = readinessCounts(statusScopedTasks, shopTimeZone);
+    return {
+      ...base,
+      missing_reminder: countMissingReminderTasks(
+        statusScopedTasks,
+        reminderTaskIds,
+      ),
+    };
+  }, [reminderTaskIds, statusScopedTasks, shopTimeZone]);
 
   const handleResetFilters = () => {
     resetFilters();
@@ -270,7 +291,7 @@ export default function Tasks() {
         </Alert>
       )}
 
-      {showCreateMenu ? (
+      {showCreateMenu && (isMobile || boardMode === "shift") ? (
         <TaskCreateMenu onCreateCustom={() => setShowCreateDialog(true)} />
       ) : null}
 
@@ -298,11 +319,14 @@ export default function Tasks() {
           readinessCounts={viewReadinessCounts}
           sort={sort}
           onSortChange={setSort}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
           highlightedTaskId={highlightedTaskId}
+          showCreate={showCreateMenu}
+          onCreateCustom={() => setShowCreateDialog(true)}
           translations={translations}
           getSelectionHandlers={getSelectionHandlers}
           getDueBadge={(task) => calculateDueBadge(task, shopTimeZone)}
-          onOpenTask={openTask}
           onFillForm={setOpenFormId}
           onComplete={(taskId) => {
             void updateStatus(taskId, "completed");

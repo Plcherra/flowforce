@@ -105,11 +105,6 @@
     "ticket": "FF-SPLIT-24"
   },
   {
-    "path": "src/features/tasks/components/TaskDetailsDialog.tsx",
-    "lines": 763,
-    "ticket": "FF-SPLIT-10"
-  },
-  {
     "path": "src/services/performance/performanceService.ts",
     "lines": 749,
     "ticket": "FF-SPLIT-22"

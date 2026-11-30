@@ -82,7 +82,10 @@ export function MyShiftTasks({
         : null;
 
   return (
-    <section className="space-y-3" data-testid="my-shift-tasks">
+    <section
+      className="space-y-2 rounded-lg border border-border bg-card px-3 py-2"
+      data-testid="my-shift-tasks"
+    >
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{areaLabel ?? board.shiftTitle}</h2>
         {areaLabel ? (
@@ -276,41 +279,42 @@ function ShiftTaskCard({
   const canMarkDone = shiftTaskMarkDoneAllowed(task.status);
   return (
     <article
-      className={`space-y-2 rounded-xl border p-3 ${highlight.watch}`}
+      className="flex min-h-11 flex-wrap items-center gap-2 border-b border-border py-2"
       data-testid={`my-shift-task-${task.id}`}
     >
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold">{task.title}</h3>
-        {task.description ? (
-          <p className="text-sm text-muted-foreground">{task.description}</p>
-        ) : null}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{task.title}</p>
         <p className="text-xs text-muted-foreground">
           {t("people.selectedCount", { count: task.assigneeCount })}
-          {windowLabel ? " " + t("literals.text34", { windowLabel: windowLabel }) : ""}
+          {windowLabel
+            ? " " + t("literals.text34", { windowLabel: windowLabel })
+            : ""}
         </p>
       </div>
       {canMarkDone ? (
         <Button
           type="button"
-          className="min-h-11 w-full"
+          size="sm"
+          className="h-8 shrink-0"
           data-testid={`my-shift-task-done-${task.id}`}
           onClick={() => onCompleteTask?.(task.id)}
         >
           {t("tasks.markDone")}
         </Button>
       ) : (
-        <p
-          className="text-sm text-muted-foreground"
+        <span
+          className="text-xs text-muted-foreground"
           data-testid={`my-shift-task-closed-${task.id}`}
         >
           {cancelled ? t("tasks.statusCancelled") : t("tasks.statusDone")}
-        </p>
+        </span>
       )}
       {task.formId ? (
         <Button
           type="button"
           variant="outline"
-          className="min-h-11 w-full"
+          size="sm"
+          className="h-8 shrink-0"
           data-testid={`my-shift-task-fill-${task.id}`}
           onClick={() => onFillForm?.(task.formId ?? "")}
         >

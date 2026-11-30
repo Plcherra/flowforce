@@ -69,7 +69,7 @@ test("task details dialog: workflow, timeline, comments, and blocked writes", as
 
   await expect(dialog.getByTestId("task-details-actions")).toBeVisible();
   await expect(dialog.getByTestId("task-details-complete")).toBeVisible();
-  await expect(dialog.getByText("Actions", { exact: true })).toBeVisible();
+  await dialog.getByRole("tab", { name: "Activity" }).click();
   await expect(dialog.getByTestId("task-details-comments")).toBeVisible();
   await expect(
     dialog.getByTestId("task-details-comments-empty"),
@@ -105,7 +105,7 @@ test("task details execution controls hidden when editTasks is denied", async ({
   const dialog = page.getByTestId("task-details-dialog");
   await expect(dialog).toBeVisible({ timeout: 20_000 });
   await expect(dialog.getByTestId("task-details-actions")).toBeVisible();
-  await expect(dialog.getByText("Actions", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole("tab", { name: "Details" })).toBeVisible();
   await page.screenshot({
     path: "/opt/cursor/artifacts/tasks-details-no-execution.png",
   });

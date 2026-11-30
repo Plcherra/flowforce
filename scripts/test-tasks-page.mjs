@@ -43,6 +43,9 @@ const { runTaskDueTimingTests } = importTs(
 const { runTaskListSortTests } = importTs(
   "../src/features/tasks/utils/taskListSort.test.ts",
 );
+const { runTaskListGroupTests } = importTs(
+  "../src/features/tasks/utils/taskListGroup.test.ts",
+);
 const { runTomorrowShiftTests } = importTs(
   "../src/features/scheduling/utils/tomorrowShift.test.ts",
 );
@@ -181,6 +184,7 @@ runHandoverTaskTests();
 runTaskScheduleTests();
 runTaskDueTimingTests();
 runTaskListSortTests();
+runTaskListGroupTests();
 runTomorrowShiftTests();
 runTaskCreateAccessTests();
 runExecutionUpdateTests();

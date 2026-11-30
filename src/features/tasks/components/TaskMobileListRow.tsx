@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getTaskStatusBadgeClass } from "@/constants/taskStatus";
 import type { TaskWithRelations } from "@/hooks/useTasks";
 import { appLanguageFromTag } from "@/i18n/resolveLanguage";
@@ -13,17 +14,6 @@ import { isOpenTaskStatus } from "@/features/tasks/utils/simpleTaskWorkflow";
 import { translatedStatusLabel } from "@/features/tasks/utils/taskCopy";
 import type { DueBadge } from "../types/filters";
 import type { SelectionHandlers } from "../hooks/useTaskSelection";
-import type { TFunction } from "i18next";
-
-function dueBadgeText(t: TFunction, label: string): string {
-  if (label === "Completed") return t("tasks.statusDone");
-  if (label === "Overdue") return t("tasks.overdue");
-  if (label === "Due Soon") return t("tasks.dueSoon");
-  if (label.startsWith("Due ")) {
-    return t("tasks.dueOn", { date: label.slice(4) });
-  }
-  return label;
-}
 
 interface TaskMobileListRowProps {
   task: TaskWithRelations;
@@ -34,9 +24,17 @@ interface TaskMobileListRowProps {
   onComplete?: (taskId: string) => void;
 }
 
+function assigneeInitials(task: TaskWithRelations): string {
+  const profile = task.assignedprofile;
+  if (!profile) return "—";
+  const first = profile.first_name?.trim().charAt(0) ?? "";
+  const last = profile.last_name?.trim().charAt(0) ?? "";
+  return (first + last).toUpperCase() || "—";
+}
+
 export function TaskMobileListRow({
   task,
-  dueBadge,
+  dueBadge: _dueBadge,
   highlighted,
   selectionHandlers,
   timeZone = DEFAULT_SHOP_TIMEZONE,
@@ -45,36 +43,43 @@ export function TaskMobileListRow({
   const { t, i18n } = useTranslation();
   const language = appLanguageFromTag(i18n.language);
   const overdue = isTaskOverdue(task, timeZone);
-  const assignee = task.assignedprofile
-    ? `${task.assignedprofile.first_name ?? ""} ${task.assignedprofile.last_name ?? ""}`.trim()
-    : t("tasks.unassigned");
   const dueLabel = formatTaskDueLabel(task, t, language, timeZone);
+  const canComplete = Boolean(onComplete && isOpenTaskStatus(task.status));
+  const statusShort = translatedStatusLabel(t, task.status ?? "", task.status ?? "");
 
   return (
     <article
       id={`task-mobile-row-${task.id}`}
       data-testid={`task-mobile-row-${task.id}`}
       data-highlighted={highlighted}
-      className={`space-y-2 rounded-xl border bg-card p-3 shadow-sm ${
-        overdue
-          ? "border-destructive/50 bg-destructive/5"
-          : highlighted
-            ? "ring-2 ring-primary"
-            : "border-border"
+      className={`flex min-h-[3.25rem] gap-2 border-b border-border px-1 py-2 ${
+        overdue ? "bg-destructive/[0.04]" : highlighted ? "bg-primary/5" : ""
       }`}
     >
+      {canComplete ? (
+        <Checkbox
+          aria-label={t("tasks.markDone")}
+          data-testid={`task-complete-${task.id}`}
+          className="mt-0.5 shrink-0"
+          onCheckedChange={(value) => {
+            if (value === true) onComplete?.(task.id);
+          }}
+        />
+      ) : (
+        <span className="mt-0.5 w-4 shrink-0" aria-hidden />
+      )}
       <button
         type="button"
-        className="w-full space-y-2 text-left"
+        className="min-w-0 flex-1 text-left"
         onClick={selectionHandlers.onClick}
         onKeyDown={selectionHandlers.onKeyDown}
         aria-label={t("tasks.openTask", { title: task.title ?? "" })}
       >
-        <p className="text-base font-semibold leading-snug">{task.title}</p>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <p className="line-clamp-1 text-sm font-medium">{task.title}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {dueLabel ? (
             <span
-              className={overdue ? "font-medium text-destructive" : ""}
+              className={overdue ? "font-medium text-destructive" : "tabular-nums"}
               data-testid="task-due-label"
             >
               {dueLabel}
@@ -82,30 +87,20 @@ export function TaskMobileListRow({
           ) : (
             <span>{t("tasks.notSet")}</span>
           )}
-          {dueBadge && overdue ? (
-            <Badge variant="destructive" className="text-xs" data-testid="task-due-badge">
-              {dueBadgeText(t, dueBadge.label)}
-            </Badge>
-          ) : null}
-          <span className="text-muted-foreground" aria-hidden>
-            ·
-          </span>
-          <span data-testid="task-mobile-assignee">{assignee}</span>
-          <Badge className={getTaskStatusBadgeClass(task.status)}>
-            {translatedStatusLabel(t, task.status ?? "", task.status ?? "")}
+          <span aria-hidden>·</span>
+          <Badge
+            variant="outline"
+            className={`h-5 max-w-[5.5rem] shrink-0 truncate border-0 px-1.5 text-[10px] font-normal ${getTaskStatusBadgeClass(task.status)}`}
+          >
+            {statusShort}
           </Badge>
+          <Avatar className="h-5 w-5 shrink-0" data-testid="task-mobile-assignee">
+            <AvatarFallback className="text-[9px]">
+              {assigneeInitials(task)}
+            </AvatarFallback>
+          </Avatar>
         </div>
       </button>
-      {onComplete && isOpenTaskStatus(task.status) ? (
-        <Button
-          type="button"
-          className="min-h-11 w-full"
-          data-testid={`task-complete-${task.id}`}
-          onClick={() => onComplete(task.id)}
-        >
-          {t("tasks.markDone")}
-        </Button>
-      ) : null}
     </article>
   );
 }
