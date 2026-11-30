@@ -10,6 +10,7 @@ export type MessageChannel = Tables<"message_channels"> & {
     avatar_url?: string | null;
   }[];
   latest_message_at?: string | null;
+  latest_message_preview?: string | null;
   createdprofile?: {
     first_name: string;
     last_name: string;

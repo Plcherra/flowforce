@@ -105,14 +105,15 @@ async function saveChatShots(page: Page, text: string) {
   } catch {
     return;
   }
+  const bubble = page.getByTestId("chat-bubble").filter({ hasText: text });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.getByText(text)).toBeVisible();
+  await expect(bubble).toBeVisible();
   await page.screenshot({
     path: "/opt/cursor/artifacts/messages-chat-desktop.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByText(text)).toBeVisible();
+  await expect(bubble).toBeVisible();
   await page.screenshot({
     path: "/opt/cursor/artifacts/messages-chat-mobile.png",
     fullPage: true,

@@ -1,3 +1,28 @@
+html[data-messages-mobile-thread="true"] [data-bottom-icon-nav="true"] {
+  display: none;
+}
+
+html[data-messages-mobile-thread="true"] .bottom-icon-nav-pad {
+  padding-bottom: 0 !important;
+}
+
+html[data-messages-mobile-thread="true"] .messages-page {
+  position: fixed;
+  inset: 3rem 0 0;
+  z-index: 30;
+  height: auto;
+}
+
+.messages-page [data-testid="chat-composer-host"] {
+  padding-bottom: calc(var(--bottom-nav-stack, 5.85rem) + 0.5rem);
+}
+
+html[data-messages-mobile-thread="true"]
+  .messages-page
+  [data-testid="chat-composer-host"] {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 .messages-page {
   --messages-divider-color: rgba(226, 232, 240, 1);
   --messages-divider-color-active: rgba(59, 130, 246, 0.85);

@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "@/lib/router-adapter";
 
 import { useMessages } from "@/hooks/useMessages";
+import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
@@ -21,11 +22,13 @@ import type {
   ThreadMessage,
 } from "@/types/messages";
 import { threadReplyDraft } from "@/features/messages/threadReplies";
+import { filterRosterChannels } from "@/features/messages/rosterFilters";
 import { logger } from "@/utils/logger";
 import { useAvailabilityStatus } from "./useAvailabilityStatus";
 import { useChannelActions } from "./useChannelActions";
 import { useMessageActions } from "./useMessageActions";
 import { useOpenChannelFromQuery } from "./useOpenChannelFromQuery";
+import { useMessageViewerIds } from "./messageViewerIds";
 
 type FilterType = "all" | "unread" | "teams";
 type ProfileDetails = ReturnType<typeof useProfile>["profile"];
@@ -33,6 +36,10 @@ type ProfileDetails = ReturnType<typeof useProfile>["profile"];
 interface MessagesViewModelState {
   isMobile: boolean;
   loading: boolean;
+  messagesLoading: boolean;
+  loadingOlder: boolean;
+  hasMoreOlder: boolean;
+  loadOlderMessages: () => Promise<void>;
   channels: MessageChannel[];
   messages: Message[];
   filteredChannels: MessageChannel[];
@@ -84,6 +91,7 @@ interface MessagesViewModelState {
   handleAvailabilityChange: (value: boolean) => Promise<void>;
   canToggleAvailability: boolean;
   profile: ProfileDetails;
+  viewerIds: string[];
 }
 
 export function useMessagesViewModel(): MessagesViewModelState {
@@ -91,6 +99,10 @@ export function useMessagesViewModel(): MessagesViewModelState {
     channels,
     messages,
     loading,
+    messagesLoading,
+    loadingOlder,
+    hasMoreOlder,
+    loadOlderMessages,
     currentChannelId,
     setCurrentChannelId,
     createChannel,
@@ -100,7 +112,9 @@ export function useMessagesViewModel(): MessagesViewModelState {
     error: messagesError,
     clearError: clearMessagesError,
   } = useMessages();
+  const { user } = useAuth();
   const { profile } = useProfile();
+  const viewerIds = useMessageViewerIds(user, profile);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { toast } = useToast();
@@ -226,35 +240,19 @@ export function useMessagesViewModel(): MessagesViewModelState {
     ].includes(role);
   }, [profile?.role]);
 
-  const filteredChannels = useMemo<MessageChannel[]>(() => {
-    const uid = profile?.id;
-    let list = channels.slice();
-
-    if (activeFilter === "unread") {
-      list = list.filter((channel) => {
-        const me = channel.channel_members?.find(
-          (member) => member.user_id === uid,
-        );
-        if (!me?.last_read_at) return true;
-        return new Date(channel.updated_at) > new Date(me.last_read_at);
-      });
-    }
-
-    if (activeFilter === "teams") {
-      list = list.filter((channel) => channel.type !== "direct");
-    }
-
-    if (query.trim()) {
-      const keyword = query.toLowerCase();
-      list = list.filter((channel) =>
-        `${channel.name ?? ""} ${channel.description ?? ""}`
-          .toLowerCase()
-          .includes(keyword),
-      );
-    }
-
-    return list;
-  }, [channels, activeFilter, query, profile?.id]);
+  const filteredChannels = useMemo<MessageChannel[]>(
+    () =>
+      filterRosterChannels({
+        channels,
+        activeFilter,
+        query,
+        userId: profile?.id,
+        openChannelId: currentChannelId,
+        teamMemberFallback: t("messages.teamMember"),
+        groupChipLabel: (name) => t("messages.groupChip", { name }),
+      }),
+    [activeFilter, channels, currentChannelId, profile?.id, query, t],
+  );
 
   const handleAvailabilityChange = useCallback(
     async (value: boolean): Promise<void> => {
@@ -444,6 +442,10 @@ export function useMessagesViewModel(): MessagesViewModelState {
   return {
     isMobile,
     loading,
+    messagesLoading,
+    loadingOlder,
+    hasMoreOlder,
+    loadOlderMessages,
     channels,
     messages,
     filteredChannels,
@@ -478,6 +480,7 @@ export function useMessagesViewModel(): MessagesViewModelState {
     handleAvailabilityChange,
     canToggleAvailability,
     profile,
+    viewerIds,
     handleDeleteChannel,
     handleChannelUpdated,
     handleUpdateMessage,

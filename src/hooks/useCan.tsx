@@ -9,7 +9,10 @@ import {
   createPermissionResolver,
   type PermissionContext,
 } from "@/lib/permissions/resolver";
-import { normalizeProductRoleKey } from "@/features/roles/constants/productRoles";
+import {
+  getProductRolePermissions,
+  normalizeProductRoleKey,
+} from "@/features/roles/constants/productRoles";
 import { usePermissionAudit } from "./usePermissionAudit";
 import { logger } from "@/utils/logger";
 
@@ -60,9 +63,17 @@ export function useCan(permissionKey?: PermissionKey) {
       return false;
     });
 
+    const matchedRolePermissions = userRole?.permissions;
+    const rolePermissions =
+      matchedRolePermissions && Object.keys(matchedRolePermissions).length > 0
+        ? matchedRolePermissions
+        : normalizedProfileRole
+          ? getProductRolePermissions(normalizedProfileRole)
+          : {};
+
     // Create permission context
     const context: PermissionContext = {
-      rolePermissions: userRole?.permissions || {},
+      rolePermissions,
       userOverrides: overrides || [],
       userId: profile.id,
       roleId: profile.role_id || undefined,

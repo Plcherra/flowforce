@@ -1,4 +1,5 @@
 import type { Message, MessageChannel } from "@/types/messages";
+import { chatIsUnread } from "@/features/messages/channelScope";
 
 export interface CommunicationReadinessSummary {
   totalChannels: number;
@@ -19,13 +20,12 @@ export interface CommunicationReadinessSummary {
   }>;
 }
 
-function isUnread(channel: MessageChannel, userId?: string | null) {
-  if (!userId) return false;
-  const member = channel.channel_members?.find(
-    (item) => item.user_id === userId,
-  );
-  if (!member?.last_read_at) return true;
-  return new Date(channel.updated_at) > new Date(member.last_read_at);
+function isUnread(
+  channel: MessageChannel,
+  userId?: string | null,
+  openChannelId?: string | null,
+) {
+  return chatIsUnread(channel, userId, openChannelId);
 }
 
 function channelType(channel: MessageChannel) {
@@ -46,7 +46,7 @@ export function buildCommunicationReadinessSummary({
   userId?: string | null;
 }): CommunicationReadinessSummary {
   const unreadChannels = channels.filter((channel) =>
-    isUnread(channel, userId),
+    isUnread(channel, userId, null),
   );
   const teamChannels = channels.filter(
     (channel) => channelType(channel) !== "direct",

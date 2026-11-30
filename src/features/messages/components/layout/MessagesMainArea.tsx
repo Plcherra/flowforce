@@ -3,6 +3,7 @@ import React from "react";
 import { MessagesHeader } from "./MessagesHeader";
 import { MessageInput } from "@/features/messages/components/conversations/MessageInput";
 import { MessagesList } from "@/features/messages/components/conversations/MessagesList";
+import { useComposerViewportPadding } from "@/features/messages/hooks/useComposerViewportPadding";
 import type {
   MessageChannel,
   Message,
@@ -14,6 +15,9 @@ interface MessagesMainAreaProps {
   channel: MessageChannel | null;
   messages: Message[];
   messagesLoading: boolean;
+  loadingOlder?: boolean;
+  hasMoreOlder?: boolean;
+  onLoadOlder?: () => Promise<void>;
   isChannelAdmin: boolean;
   onShowChannelMembers: () => void;
   onShowChannelSettings: () => void;
@@ -24,7 +28,7 @@ interface MessagesMainAreaProps {
   onThreadMessage: (message: ThreadMessage) => void;
   isMobile?: boolean;
   onBack?: () => void;
-  currentUserId: string | null;
+  viewerIds: string[];
   onDeleteMessage: (messageId: string) => Promise<void>;
   onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
 }
@@ -33,6 +37,9 @@ export function MessagesMainArea({
   channel,
   messages,
   messagesLoading,
+  loadingOlder = false,
+  hasMoreOlder = false,
+  onLoadOlder,
   isChannelAdmin,
   onShowChannelMembers,
   onShowChannelSettings,
@@ -40,18 +47,21 @@ export function MessagesMainArea({
   onThreadMessage,
   isMobile = false,
   onBack,
-  currentUserId,
+  viewerIds,
   onDeleteMessage,
   onUpdateMessage,
 }: MessagesMainAreaProps) {
   const { t } = useTranslation();
+  const keyboardInset = useComposerViewportPadding(isMobile);
+
   if (!channel) {
     return (
       <div className="flex h-full items-center justify-center px-6 text-center">
         <div>
           <h3 className="mb-2 text-lg font-semibold">{t("messages.noConversationOpen")}</h3>
           <p className="text-sm text-muted-foreground">
-            {t("messages.useNewChatAndChooseSomeone")} </p>
+            {t("messages.useNewChatAndChooseSomeone")}
+          </p>
         </div>
       </div>
     );
@@ -71,18 +81,27 @@ export function MessagesMainArea({
       <MessagesList
         messages={messages}
         loading={messagesLoading}
+        loadingOlder={loadingOlder}
+        hasMoreOlder={hasMoreOlder}
+        onLoadOlder={onLoadOlder}
         onThreadMessage={onThreadMessage}
-        currentUserId={currentUserId}
+        viewerIds={viewerIds}
         onDeleteMessage={onDeleteMessage}
         onUpdateMessage={onUpdateMessage}
         channelMembers={channel?.channel_members ?? []}
       />
 
-      <MessageInput
-        channelId={channel.id}
-        channelName={channel.name}
-        onSendMessage={onSendMessage}
-      />
+      <div
+        className="sticky bottom-0 z-10 shrink-0 border-t bg-background pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        style={keyboardInset > 0 ? { paddingBottom: keyboardInset } : undefined}
+        data-testid="chat-composer-host"
+      >
+        <MessageInput
+          channelId={channel.id}
+          channelName={channel.name}
+          onSendMessage={onSendMessage}
+        />
+      </div>
     </div>
   );
 }

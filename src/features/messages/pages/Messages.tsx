@@ -39,11 +39,13 @@ export default function Messages() {
 
   return (
     <ErrorBoundary fallbackRender={MessagesErrorFallback}>
-      <MessagesShell
-        viewModel={viewModel}
-        organizationId={organizationId}
-        organizationName={organizationName ?? undefined}
-      />
+      <div className="messages-workspace-bleed -mx-4 -mt-4 flex h-[calc(100dvh-3rem-var(--bottom-nav-stack,5.85rem))] min-h-0 flex-col overflow-hidden">
+        <MessagesShell
+          viewModel={viewModel}
+          organizationId={organizationId}
+          organizationName={organizationName ?? undefined}
+        />
+      </div>
     </ErrorBoundary>
   );
 }

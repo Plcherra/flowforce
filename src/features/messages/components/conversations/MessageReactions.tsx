@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
+import { cn } from "@/lib/utils";
 
 interface Reaction {
   id: string;
@@ -22,6 +23,8 @@ interface Reaction {
 interface MessageReactionsProps {
   messageId: string;
   className?: string;
+  /** Hide the add control until hover, focus, or long-press on the message row. */
+  revealOnInteraction?: boolean;
 }
 
 const COMMON_EMOJIS = [
@@ -40,6 +43,7 @@ const COMMON_EMOJIS = [
 export function MessageReactions({
   messageId,
   className = "",
+  revealOnInteraction = false,
 }: MessageReactionsProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -183,8 +187,18 @@ export function MessageReactions({
 
   const reactionEntries = Object.values(groupedReactions);
 
+  const addHiddenUntilInteract =
+    revealOnInteraction && reactionEntries.length === 0;
+
   return (
-    <div className={`flex items-center gap-1 flex-wrap ${className}`}>
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-1",
+        addHiddenUntilInteract &&
+          "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [.group\\/message:active_&]:opacity-100",
+        className,
+      )}
+    >
       {/* Existing reactions */}
       {reactionEntries.map((reaction) => (
         <Button
@@ -211,7 +225,11 @@ export function MessageReactions({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2 rounded-full hover:bg-primary/10"
+            className={cn(
+              "h-6 rounded-full px-2 hover:bg-primary/10",
+              revealOnInteraction &&
+                "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [.group\\/message:active_&]:opacity-100",
+            )}
             disabled={loading}
             aria-label={t("messages.addEmoji")}
           >

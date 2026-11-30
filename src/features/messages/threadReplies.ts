@@ -37,8 +37,14 @@ export function replyParentId(message: {
 export function messageSenderId(message: {
   senderid?: string;
   sender_id?: string | null;
+  senderId?: string | null;
 }): string {
-  return message.senderid || message.sender_id || "";
+  return (
+    message.senderid ||
+    message.sender_id ||
+    message.senderId ||
+    ""
+  );
 }
 
 export function senderDisplayName(

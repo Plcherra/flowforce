@@ -3,116 +3,160 @@ import { useAuth } from "@/hooks/useAuth";
 import type { Message } from "@/types/messages";
 import { loadInsertedMessage } from "@/features/messages/api/insertedMessage";
 import { messagesRepository } from "@/features/messages/api/messagesRepository";
+import {
+  MESSAGE_PAGE_SIZE,
+  mergeMessagePages,
+  sortMessagesChronologically,
+} from "@/features/messages/api/listMessagesWindow";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useRefreshWhileVisible } from "@/features/messages/hooks/useRefreshWhileVisible";
 import { logger } from "@/utils/logger";
-import {
-  asArray,
-  safeArrayMap,
-  safeArrayLength,
-} from "@/utils/reactQueryTypes";
-
-const INITIAL_MESSAGE_LIMIT = 50; // Phase 4 optimization: Limit initial fetch
+import { asArray, safeArrayLength } from "@/utils/reactQueryTypes";
 
 export function useChannelMessages(channelId: string | null) {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasMoreOlder, setHasMoreOlder] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const lastMessageTimestampRef = useRef<string | null>(null);
-  const isInitialLoadRef = useRef(true);
+  const newestTimestampRef = useRef<string | null>(null);
+  const loadGenerationRef = useRef(0);
 
-  const fetchMessages = useCallback(
-    async (targetChannelId: string, incremental = false, silent = false) => {
+  const syncNewestRef = useCallback((list: Message[]) => {
+    if (safeArrayLength(list) === 0) {
+      newestTimestampRef.current = null;
+      return;
+    }
+    const last = list[list.length - 1];
+    newestTimestampRef.current = last?.created_at ?? null;
+  }, []);
+
+  const fetchLatestWindow = useCallback(
+    async (targetChannelId: string, silent = false) => {
       if (!user?.id) return;
+      const generation = ++loadGenerationRef.current;
       if (!silent) setLoading(true);
       try {
-        // Phase 4 optimization: Incremental append for new messages
-        const options =
-          incremental && lastMessageTimestampRef.current
-            ? { after: lastMessageTimestampRef.current }
-            : { limit: INITIAL_MESSAGE_LIMIT };
-
-        const data = await messagesRepository.listMessages(
-          targetChannelId,
-          user.id,
-          options,
-        );
-
-        const safeData = asArray(data);
-        if (incremental) {
-          // Append new messages to existing ones
-          setMessages((prev) => {
-            const safePrev = asArray(prev);
-            const existingIds = new Set(safeArrayMap(safePrev, (m) => m.id));
-            const newMessages = safeData.filter((m) => !existingIds.has(m.id));
-            return [...safePrev, ...newMessages].sort(
-              (a, b) =>
-                new Date(a.created_at).getTime() -
-                new Date(b.created_at).getTime(),
-            );
-          });
-        } else {
-          // Initial load: replace all messages
-          setMessages(safeData);
-          if (safeArrayLength(safeData) > 0) {
-            const lastIndex = safeArrayLength(safeData) - 1;
-            lastMessageTimestampRef.current =
-              safeData[lastIndex]?.created_at ?? null;
-          }
-        }
+        const data = await messagesRepository.listMessages(targetChannelId, user.id, {
+          limit: MESSAGE_PAGE_SIZE,
+        });
+        if (generation !== loadGenerationRef.current) return;
+        const window = sortMessagesChronologically(asArray(data));
+        setMessages(window);
+        setHasMoreOlder(window.length >= MESSAGE_PAGE_SIZE);
+        syncNewestRef(window);
         setError(null);
-      } catch (error) {
+      } catch (fetchError) {
+        if (generation !== loadGenerationRef.current) return;
         const issue =
-          error instanceof Error ? error : new Error("Error fetching messages");
+          fetchError instanceof Error
+            ? fetchError
+            : new Error("Error fetching messages");
         logger.error("Error fetching messages", {
           error: issue,
           tags: ["error"],
         });
         if (!silent) setError(issue);
       } finally {
-        if (!silent) setLoading(false);
+        if (!silent && generation === loadGenerationRef.current) {
+          setLoading(false);
+        }
       }
     },
-    [user?.id],
+    [syncNewestRef, user?.id],
   );
+
+  const fetchNewer = useCallback(
+    async (targetChannelId: string) => {
+      if (!user?.id || !newestTimestampRef.current) return;
+      try {
+        const data = await messagesRepository.listMessages(targetChannelId, user.id, {
+          after: newestTimestampRef.current,
+          limit: MESSAGE_PAGE_SIZE,
+        });
+        const incoming = asArray(data);
+        if (incoming.length === 0) return;
+        setMessages((prev) => {
+          const merged = mergeMessagePages(asArray(prev), incoming);
+          syncNewestRef(merged);
+          return merged;
+        });
+      } catch (fetchError) {
+        logger.error("Error fetching newer messages", {
+          error: fetchError,
+          tags: ["error", "messages"],
+        });
+      }
+    },
+    [syncNewestRef, user?.id],
+  );
+
+  const loadOlderMessages = useCallback(async () => {
+    if (!channelId || !user?.id || loadingOlder || !hasMoreOlder) {
+      return;
+    }
+    const oldest = messages[0]?.created_at;
+    if (!oldest) return;
+    setLoadingOlder(true);
+    try {
+      const data = await messagesRepository.listMessages(channelId, user.id, {
+        before: oldest,
+        limit: MESSAGE_PAGE_SIZE,
+      });
+      const batch = asArray(data);
+      setHasMoreOlder(batch.length >= MESSAGE_PAGE_SIZE);
+      if (batch.length > 0) {
+        setMessages((prev) => mergeMessagePages(batch, asArray(prev)));
+      }
+      setError(null);
+    } catch (fetchError) {
+      const issue =
+        fetchError instanceof Error
+          ? fetchError
+          : new Error("Error loading older messages");
+      logger.error("Error loading older messages", {
+        error: issue,
+        tags: ["error"],
+      });
+      setError(issue);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [channelId, hasMoreOlder, loadingOlder, messages, user?.id]);
 
   const refreshMessages = useCallback(() => {
     if (!channelId) return;
-    void fetchMessages(channelId, false, true);
-  }, [channelId, fetchMessages]);
+    void fetchLatestWindow(channelId, true);
+  }, [channelId, fetchLatestWindow]);
 
   useRefreshWhileVisible(Boolean(channelId && user?.id), refreshMessages);
 
-  const appendMessage = useCallback((message: Message) => {
-    setMessages((prev) => {
-      const safePrev = asArray(prev);
-      const withoutDuplicate = safePrev.filter((item) => item.id !== message.id);
-      return [...withoutDuplicate, message].sort(
-        (left, right) =>
-          new Date(left.created_at ?? 0).getTime() -
-          new Date(right.created_at ?? 0).getTime(),
-      );
-    });
-    if (message.created_at) {
-      lastMessageTimestampRef.current = message.created_at;
-    }
-  }, []);
+  const appendMessage = useCallback(
+    (message: Message) => {
+      setMessages((prev) => {
+        const merged = mergeMessagePages(asArray(prev), [message]);
+        syncNewestRef(merged);
+        return merged;
+      });
+    },
+    [syncNewestRef],
+  );
 
   useEffect(() => {
     if (!channelId || !user?.id) {
+      loadGenerationRef.current += 1;
+      setLoading(false);
       setMessages([]);
       setError(null);
-      lastMessageTimestampRef.current = null;
-      isInitialLoadRef.current = true;
+      newestTimestampRef.current = null;
+      setHasMoreOlder(false);
       return;
     }
 
-    // Reset on channel change
-    lastMessageTimestampRef.current = null;
-    isInitialLoadRef.current = true;
-    fetchMessages(channelId, false);
-  }, [channelId, fetchMessages, user?.id]);
+    newestTimestampRef.current = null;
+    void fetchLatestWindow(channelId, false);
+  }, [channelId, fetchLatestWindow, user?.id]);
 
   useRealtime({
     channel: channelId ? `messages:${channelId}` : "messages",
@@ -136,37 +180,29 @@ export function useChannelMessages(channelId: string | null) {
           if (!message) return;
           appendMessage(message);
         })
-        .catch((error) => {
+        .catch((loadError) => {
           logger.error("Failed to load realtime message", {
-            error,
+            error: loadError,
             tags: ["error", "realtime"],
           });
-          void fetchMessages(channelId, true, true);
+          void fetchNewer(channelId);
         });
     },
   });
 
   const clearError = useCallback(() => setError(null), []);
 
-  const loadMoreMessages = useCallback(() => {
-    if (!channelId || !lastMessageTimestampRef.current)
-      return Promise.resolve();
-    return fetchMessages(channelId, true);
-  }, [channelId, fetchMessages]);
-
-  const safeMessages = asArray(messages);
-
   return {
-    messages: safeMessages,
+    messages: asArray(messages),
     loading,
+    loadingOlder,
+    hasMoreOlder,
     refetchMessages: () => {
       if (!channelId) return Promise.resolve();
-      lastMessageTimestampRef.current = null;
-      return fetchMessages(channelId, false);
+      return fetchLatestWindow(channelId, false);
     },
     appendMessage,
-    loadMoreMessages,
-    hasMore: safeArrayLength(safeMessages) >= INITIAL_MESSAGE_LIMIT, // Simple check - can be enhanced
+    loadOlderMessages,
     error,
     clearError,
   };

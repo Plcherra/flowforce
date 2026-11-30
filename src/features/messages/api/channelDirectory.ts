@@ -39,23 +39,90 @@ const ProfileSchema = z.object({
   avatar_url: z.string().nullable().optional(),
 });
 
-async function latestMessageTimes(channelIds: string[]) {
-  const latest = new Map<string, string>();
-  if (channelIds.length === 0) return latest;
+const CHANNEL_ID_CHUNK = 12;
+const PREVIEW_MAX = 72;
 
-  const { data, error } = await db
-    .from("messages")
-    .select("channel_id, created_at")
-    .in("channel_id", channelIds)
-    .order("created_at", { ascending: false })
-    .limit(200);
+type ChannelRowSnapshot = {
+  id: string;
+  last_message_at?: string | null;
+};
 
-  if (error) throw error;
-  for (const row of data ?? []) {
-    if (row.channel_id && row.created_at && !latest.has(row.channel_id)) {
-      latest.set(row.channel_id, row.created_at);
+type ChannelLatestMeta = {
+  at: string;
+  preview: string | null;
+};
+
+function truncatePreview(content: string | null | undefined): string | null {
+  const trimmed = (content ?? "").trim();
+  if (!trimmed) return null;
+  if (trimmed.length <= PREVIEW_MAX) return trimmed;
+  return `${trimmed.slice(0, PREVIEW_MAX - 1)}…`;
+}
+
+async function perChannelLatestMeta(
+  channelIds: string[],
+  into: Map<string, ChannelLatestMeta>,
+) {
+  for (let index = 0; index < channelIds.length; index += CHANNEL_ID_CHUNK) {
+    const chunk = channelIds.slice(index, index + CHANNEL_ID_CHUNK);
+    await Promise.all(
+      chunk.map(async (channelId) => {
+        const { data, error } = await db
+          .from("messages")
+          .select("created_at, content")
+          .eq("channel_id", channelId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (!error && data?.created_at) {
+          into.set(channelId, {
+            at: data.created_at,
+            preview: truncatePreview(data.content),
+          });
+        }
+      }),
+    );
+  }
+}
+
+async function fillMissingPreviews(latest: Map<string, ChannelLatestMeta>) {
+  const ids = [...latest.entries()]
+    .filter(([, value]) => value.preview === null)
+    .map(([id]) => id);
+  if (ids.length === 0) return;
+  const fetched = new Map<string, ChannelLatestMeta>();
+  await perChannelLatestMeta(ids, fetched);
+  for (const [id, meta] of fetched) {
+    const current = latest.get(id);
+    if (!current) continue;
+    latest.set(id, {
+      at: current.at || meta.at,
+      preview: meta.preview,
+    });
+  }
+}
+
+async function resolveChannelLatestMeta(
+  channelRows: ChannelRowSnapshot[],
+): Promise<Map<string, ChannelLatestMeta>> {
+  const latest = new Map<string, ChannelLatestMeta>();
+  const needsLookup: string[] = [];
+
+  for (const row of channelRows) {
+    if (row.last_message_at) {
+      latest.set(row.id, { at: row.last_message_at, preview: null });
+    } else {
+      needsLookup.push(row.id);
     }
   }
+
+  if (needsLookup.length === 0) {
+    await fillMissingPreviews(latest);
+    return latest;
+  }
+
+  await perChannelLatestMeta(needsLookup, latest);
+  await fillMissingPreviews(latest);
   return latest;
 }
 
@@ -112,13 +179,16 @@ export async function listVisibleChannels(
   ];
   const profiles = await participantProfiles(memberIds);
   const named = withParticipantNames(visible, profiles);
-  const latest = await latestMessageTimes(named.map((channel) => channel.id));
+  const latest = await resolveChannelLatestMeta(
+    named.map((channel) => ({ id: channel.id, last_message_at: null })),
+  );
 
   return named.map((channel) => ({
     ...channel,
     name: channel.name ?? "",
     type: channel.type ?? "team",
-    latest_message_at: latest.get(channel.id) ?? null,
+    latest_message_at: latest.get(channel.id)?.at ?? null,
+    latest_message_preview: latest.get(channel.id)?.preview ?? null,
     channel_members: (channel.channel_members ?? []).map((member) => ({
       user_id: member.user_id,
       role: member.role || "member",
