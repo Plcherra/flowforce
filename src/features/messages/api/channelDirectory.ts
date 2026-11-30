@@ -40,15 +40,28 @@ const ProfileSchema = z.object({
 });
 
 const CHANNEL_ID_CHUNK = 12;
+const PREVIEW_MAX = 72;
 
 type ChannelRowSnapshot = {
   id: string;
   last_message_at?: string | null;
 };
 
-async function perChannelLatest(
+type ChannelLatestMeta = {
+  at: string;
+  preview: string | null;
+};
+
+function truncatePreview(content: string | null | undefined): string | null {
+  const trimmed = (content ?? "").trim();
+  if (!trimmed) return null;
+  if (trimmed.length <= PREVIEW_MAX) return trimmed;
+  return `${trimmed.slice(0, PREVIEW_MAX - 1)}…`;
+}
+
+async function perChannelLatestMeta(
   channelIds: string[],
-  into: Map<string, string>,
+  into: Map<string, ChannelLatestMeta>,
 ) {
   for (let index = 0; index < channelIds.length; index += CHANNEL_ID_CHUNK) {
     const chunk = channelIds.slice(index, index + CHANNEL_ID_CHUNK);
@@ -56,13 +69,16 @@ async function perChannelLatest(
       chunk.map(async (channelId) => {
         const { data, error } = await db
           .from("messages")
-          .select("created_at")
+          .select("created_at, content")
           .eq("channel_id", channelId)
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
         if (!error && data?.created_at) {
-          into.set(channelId, data.created_at);
+          into.set(channelId, {
+            at: data.created_at,
+            preview: truncatePreview(data.content),
+          });
         }
       }),
     );
@@ -85,21 +101,39 @@ async function rpcLatestTimes(channelIds: string[]): Promise<Map<string, string>
   return latest;
 }
 
-async function resolveChannelLatestTimes(
+async function fillMissingPreviews(latest: Map<string, ChannelLatestMeta>) {
+  const ids = [...latest.entries()]
+    .filter(([, value]) => value.preview === null)
+    .map(([id]) => id);
+  if (ids.length === 0) return;
+  const fetched = new Map<string, ChannelLatestMeta>();
+  await perChannelLatestMeta(ids, fetched);
+  for (const [id, meta] of fetched) {
+    const current = latest.get(id);
+    if (!current) continue;
+    latest.set(id, {
+      at: current.at || meta.at,
+      preview: meta.preview,
+    });
+  }
+}
+
+async function resolveChannelLatestMeta(
   channelRows: ChannelRowSnapshot[],
-): Promise<Map<string, string>> {
-  const latest = new Map<string, string>();
+): Promise<Map<string, ChannelLatestMeta>> {
+  const latest = new Map<string, ChannelLatestMeta>();
   const needsLookup: string[] = [];
 
   for (const row of channelRows) {
     if (row.last_message_at) {
-      latest.set(row.id, row.last_message_at);
+      latest.set(row.id, { at: row.last_message_at, preview: null });
     } else {
       needsLookup.push(row.id);
     }
   }
 
   if (needsLookup.length === 0) {
+    await fillMissingPreviews(latest);
     return latest;
   }
 
@@ -108,17 +142,26 @@ async function resolveChannelLatestTimes(
     for (const id of needsLookup) {
       const stamp = fromRpc.get(id);
       if (stamp) {
-        latest.set(id, stamp);
+        latest.set(id, { at: stamp, preview: null });
       }
     }
     const stillMissing = needsLookup.filter((id) => !latest.has(id));
-    if (stillMissing.length > 0) {
-      await perChannelLatest(stillMissing, latest);
+    const previewLookup = stillMissing.length > 0 ? stillMissing : needsLookup;
+    const withPreview = new Map<string, ChannelLatestMeta>();
+    await perChannelLatestMeta(previewLookup, withPreview);
+    for (const [id, meta] of withPreview) {
+      const existing = latest.get(id);
+      latest.set(id, {
+        at: existing?.at ?? meta.at,
+        preview: meta.preview,
+      });
     }
+    await fillMissingPreviews(latest);
     return latest;
   }
 
-  await perChannelLatest(needsLookup, latest);
+  await perChannelLatestMeta(needsLookup, latest);
+  await fillMissingPreviews(latest);
   return latest;
 }
 
@@ -175,7 +218,7 @@ export async function listVisibleChannels(
   ];
   const profiles = await participantProfiles(memberIds);
   const named = withParticipantNames(visible, profiles);
-  const latest = await resolveChannelLatestTimes(
+  const latest = await resolveChannelLatestMeta(
     named.map((channel) => ({ id: channel.id, last_message_at: null })),
   );
 
@@ -183,7 +226,8 @@ export async function listVisibleChannels(
     ...channel,
     name: channel.name ?? "",
     type: channel.type ?? "team",
-    latest_message_at: latest.get(channel.id) ?? null,
+    latest_message_at: latest.get(channel.id)?.at ?? null,
+    latest_message_preview: latest.get(channel.id)?.preview ?? null,
     channel_members: (channel.channel_members ?? []).map((member) => ({
       user_id: member.user_id,
       role: member.role || "member",

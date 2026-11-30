@@ -50,6 +50,12 @@ test("latest message window keeps newest rows at the bottom", async ({ page }) =
   await expect(transcript).toBeVisible({ timeout: 20_000 });
   await expect(transcript).toContainText("Newest floor note");
   await expect(page.getByTestId("chat-load-older-sentinel")).toBeVisible();
+  const composer = page.getByTestId("chat-composer").getByRole("textbox");
+  await expect(composer).toBeEnabled();
+  await expect(composer).not.toHaveAttribute(
+    "placeholder",
+    /Sending is turned off/i,
+  );
 });
 
 test("mobile thread shows back affordance and list navigation", async ({ page }) => {

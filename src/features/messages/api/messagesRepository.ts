@@ -76,7 +76,7 @@ const RawMessageSchema = z
     reply_toid: z.string().nullable().optional(),
     message_type: z.string().nullable().optional(),
     attachments: z.array(AttachmentSchema).nullable().optional(),
-    senderprofile: ProfileSchema.optional(),
+    senderprofile: ProfileSchema.nullable().optional(),
     reply_to_message: z
       .union([
         z
@@ -102,8 +102,8 @@ const RawMessageSchema = z
     senderid: message.senderid ?? message.sender_id ?? "",
     reply_toid: message.reply_toid ?? message.reply_to_id ?? null,
     senderprofile: message.senderprofile ?? {
-      first_name: null,
-      last_name: null,
+      first_name: "",
+      last_name: "",
       avatar_url: null,
     },
   }));

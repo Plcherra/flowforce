@@ -13,11 +13,12 @@ import type { MessageChannel } from "@/types/messages";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { useCan } from "@/hooks/useCan";
+import { useCanSendMessages } from "@/features/messages/permissions/canSendMessages";
 import {
   chatIsUnread,
   directChatTitle,
 } from "@/features/messages/channelScope";
+import { formatChatTime } from "@/features/messages/chatTime";
 
 interface MessagesSidebarProps {
   channels: MessageChannel[];
@@ -47,8 +48,7 @@ export function MessagesSidebar({
   showHeader = true,
 }: MessagesSidebarProps) {
   const { t } = useTranslation();
-  const { can } = useCan();
-  const canSend = can("messages.send");
+  const canSend = useCanSendMessages();
   const people = channels.filter(isDirectChat);
   const groups = channels.filter((channel) => !isDirectChat(channel));
 
@@ -152,7 +152,7 @@ function ChatSection({
   onChannelSelect: (channelId: string) => void;
   emptyLabel: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <section className="space-y-0.5">
       <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -167,6 +167,12 @@ function ChatSection({
             ? directChatTitle(channel, currentUserId, t("messages.teamMember"))
             : t("messages.groupChip", { name: channel.name });
           const unread = chatIsUnread(channel, currentUserId, currentChannelId);
+          const preview =
+            channel.latest_message_preview?.trim() ||
+            t("messages.noMessagesYet");
+          const timeLabel = channel.latest_message_at
+            ? formatChatTime(channel.latest_message_at, i18n.resolvedLanguage || i18n.language)
+            : null;
           return (
             <button
               key={channel.id}
@@ -174,7 +180,7 @@ function ChatSection({
               data-testid="chat-channel"
               data-channel-name={label}
               className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 currentChannelId === channel.id
                   ? "bg-primary/10"
                   : "hover:bg-muted/80",
@@ -183,12 +189,29 @@ function ChatSection({
               aria-pressed={currentChannelId === channel.id}
             >
               <ChannelRowAvatar direct={direct} label={label} />
-              <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {label}
+                  </span>
+                  {timeLabel ? (
+                    <time
+                      className="shrink-0 text-[11px] text-muted-foreground"
+                      dateTime={channel.latest_message_at ?? undefined}
+                    >
+                      {timeLabel}
+                    </time>
+                  ) : null}
+                </div>
+                <p className="truncate text-xs text-muted-foreground">{preview}</p>
+              </div>
               {unread ? (
                 <span
-                  className="h-2 w-2 shrink-0 rounded-full bg-primary"
+                  className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground"
                   aria-label={t("messages.unreadChat")}
-                />
+                >
+                  {t("messages.unreadChat")}
+                </span>
               ) : null}
             </button>
           );

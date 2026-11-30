@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 import type { MessagesViewModel } from "../../hooks/useMessagesViewModel";
 import { MessagesDesktopLayout } from "./MessagesDesktopLayout";
 import { MessagesMobileLayout } from "./MessagesMobileLayout";
-import { useCan } from "@/hooks/useCan";
+import { useCanSendMessages } from "@/features/messages/permissions/canSendMessages";
+import { useMessagesMobileChrome } from "@/features/messages/hooks/useMessagesMobileChrome";
 
 type FilterType = "all" | "unread" | "teams";
 
@@ -20,11 +21,23 @@ const FILTERS: FilterType[] = ["all", "unread", "teams"];
 
 export function MessagesWorkspace({ vm }: MessagesWorkspaceProps) {
   const { t } = useTranslation();
-  const { can, isLoading: permissionsLoading } = useCan();
-  const canSend = !permissionsLoading && can("messages.send");
+  const canSend = useCanSendMessages();
+  const mobileThreadOpen =
+    vm.isMobile &&
+    !vm.showMobileSidebar &&
+    Boolean(vm.currentChannel) &&
+    !vm.showDirectMessageDialog;
+
+  useMessagesMobileChrome(mobileThreadOpen);
 
   return (
-    <div className="messages-page flex h-full min-h-0 flex-col bg-muted/30">
+    <div
+      className={cn(
+        "messages-page flex h-full min-h-0 flex-col bg-muted/30",
+        mobileThreadOpen && "messages-page--mobile-thread",
+      )}
+    >
+      {!mobileThreadOpen ? (
       <header className="shrink-0 border-b bg-background px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="mr-auto text-lg font-semibold">{t("common.messages")}</h1>
@@ -101,6 +114,7 @@ export function MessagesWorkspace({ vm }: MessagesWorkspaceProps) {
           </p>
         ) : null}
       </header>
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-hidden">
         {vm.isMobile ? (

@@ -6,7 +6,7 @@ import { Send } from "lucide-react";
 import { MessageAttachments } from "./MessageAttachments";
 import type { MessageAttachment } from "@/types/messages";
 import { useToast } from "@/hooks/use-toast";
-import { useCan } from "@/hooks/useCan";
+import { useCanSendMessages } from "@/features/messages/permissions/canSendMessages";
 import { logger } from "@/utils/logger";
 
 interface MessageInputProps {
@@ -24,8 +24,7 @@ export function MessageInput({
   onSendMessage,
 }: MessageInputProps) {
   const { t } = useTranslation();
-  const { can, isLoading: permissionsLoading } = useCan();
-  const canSend = !permissionsLoading && can("messages.send");
+  const canSend = useCanSendMessages();
   const [messageInput, setMessageInput] = useState("");
   const [messageAttachments, setMessageAttachments] = useState<
     MessageAttachment[]
@@ -40,7 +39,7 @@ export function MessageInput({
     if (!el) return;
     el.style.height = "auto";
     const measured = el.scrollHeight;
-    el.style.height = `${Math.min(160, measured)}px`;
+    el.style.height = `${Math.min(120, measured)}px`;
   }, []);
 
   useEffect(() => {
@@ -102,20 +101,29 @@ export function MessageInput({
     sending;
 
   return (
-    <div className="border-t border-border/70 p-4">
-      {/* File Attachments */}
-      <MessageAttachments
-        messageId={channelId} // Use channel ID as temporary scope until message is persisted
-        attachments={messageAttachments}
-        onAttachmentsChange={setMessageAttachments}
-      />
-
+    <div className="border-t border-border/70 px-2 py-2 sm:px-3">
+      {messageAttachments.length > 0 ? (
+        <div className="mb-2">
+          <MessageAttachments
+            messageId={channelId}
+            attachments={messageAttachments}
+            onAttachmentsChange={setMessageAttachments}
+            showAttachControl={false}
+          />
+        </div>
+      ) : null}
       <form
         onSubmit={handleFormSubmit}
-        className="mt-3 flex flex-col gap-2"
+        className="flex items-end gap-1"
         aria-busy={sending}
         data-testid="chat-composer"
       >
+        <MessageAttachments
+          messageId={channelId}
+          attachments={messageAttachments}
+          onAttachmentsChange={setMessageAttachments}
+          composerInline
+        />
         <Textarea
           ref={textareaRef}
           value={messageInput}
@@ -130,27 +138,27 @@ export function MessageInput({
           }
           aria-label={t("messages.messageChannel", { name: channelName })}
           aria-invalid={Boolean(errorMessage)}
-          className="flex-1 resize-none"
+          className="min-h-[2.5rem] flex-1 resize-none py-2"
           rows={1}
           disabled={!canSend}
           onKeyDown={handleKeyDown}
         />
-        {errorMessage && (
-          <p className="text-sm text-destructive" role="alert">
-            {errorMessage}
-          </p>
-        )}
-        <div className="flex items-center justify-end">
-          <Button
-            type="submit"
-            disabled={submitDisabled}
-            aria-disabled={submitDisabled}
-          >
-            <Send className="h-4 w-4 mr-2" />
-            {sending ? t("messages.sending") : t("messages.send")}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          size="icon"
+          className="h-10 w-10 shrink-0"
+          disabled={submitDisabled}
+          aria-disabled={submitDisabled}
+          aria-label={sending ? t("messages.sending") : t("messages.send")}
+        >
+          <Send className="h-4 w-4" />
+        </Button>
       </form>
+      {errorMessage ? (
+        <p className="mt-1 text-sm text-destructive" role="alert">
+          {errorMessage}
+        </p>
+      ) : null}
     </div>
   );
 }

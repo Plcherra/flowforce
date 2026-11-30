@@ -21,6 +21,7 @@ export function useChannelMessages(channelId: string | null) {
   const [hasMoreOlder, setHasMoreOlder] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const newestTimestampRef = useRef<string | null>(null);
+  const loadGenerationRef = useRef(0);
 
   const syncNewestRef = useCallback((list: Message[]) => {
     if (safeArrayLength(list) === 0) {
@@ -34,17 +35,20 @@ export function useChannelMessages(channelId: string | null) {
   const fetchLatestWindow = useCallback(
     async (targetChannelId: string, silent = false) => {
       if (!user?.id) return;
+      const generation = ++loadGenerationRef.current;
       if (!silent) setLoading(true);
       try {
         const data = await messagesRepository.listMessages(targetChannelId, user.id, {
           limit: MESSAGE_PAGE_SIZE,
         });
+        if (generation !== loadGenerationRef.current) return;
         const window = sortMessagesChronologically(asArray(data));
         setMessages(window);
         setHasMoreOlder(window.length >= MESSAGE_PAGE_SIZE);
         syncNewestRef(window);
         setError(null);
       } catch (fetchError) {
+        if (generation !== loadGenerationRef.current) return;
         const issue =
           fetchError instanceof Error
             ? fetchError
@@ -55,7 +59,9 @@ export function useChannelMessages(channelId: string | null) {
         });
         if (!silent) setError(issue);
       } finally {
-        if (!silent) setLoading(false);
+        if (!silent && generation === loadGenerationRef.current) {
+          setLoading(false);
+        }
       }
     },
     [syncNewestRef, user?.id],
@@ -139,6 +145,8 @@ export function useChannelMessages(channelId: string | null) {
 
   useEffect(() => {
     if (!channelId || !user?.id) {
+      loadGenerationRef.current += 1;
+      setLoading(false);
       setMessages([]);
       setError(null);
       newestTimestampRef.current = null;

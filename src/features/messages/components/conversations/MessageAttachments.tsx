@@ -23,6 +23,10 @@ interface MessageAttachmentsProps {
   attachments?: MessageAttachment[];
   onAttachmentsChange?: (attachments: MessageAttachment[]) => void;
   readOnly?: boolean;
+  /** Icon-only attach control for the composer row */
+  composerInline?: boolean;
+  /** When false, only render the pending attachment list (no attach button). */
+  showAttachControl?: boolean;
 }
 
 export function MessageAttachments({
@@ -30,6 +34,8 @@ export function MessageAttachments({
   attachments = [],
   onAttachmentsChange,
   readOnly = false,
+  composerInline = false,
+  showAttachControl = true,
 }: MessageAttachmentsProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -202,10 +208,39 @@ export function MessageAttachments({
     }
   };
 
+  if (composerInline && !readOnly && messageId) {
+    return (
+      <>
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          onChange={handleFileSelect}
+          className="hidden"
+          accept="*/*"
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 shrink-0"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploading}
+          aria-label={t("messages.attachFile")}
+        >
+          <Paperclip className="h-4 w-4" />
+        </Button>
+        {uploading ? (
+          <span className="sr-only">{t("messages.uploadingFiles")}</span>
+        ) : null}
+      </>
+    );
+  }
+
   return (
     <div className="space-y-2">
       {/* Upload button (only if not read-only) */}
-      {!readOnly && messageId && (
+      {!readOnly && messageId && showAttachControl && (
         <div className="flex items-center gap-2">
           <input
             ref={fileInputRef}
