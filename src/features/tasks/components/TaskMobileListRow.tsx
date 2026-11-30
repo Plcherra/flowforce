@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getTaskStatusBadgeClass } from "@/constants/taskStatus";
 import type { TaskWithRelations } from "@/hooks/useTasks";
 import { appLanguageFromTag } from "@/i18n/resolveLanguage";
@@ -23,9 +24,17 @@ interface TaskMobileListRowProps {
   onComplete?: (taskId: string) => void;
 }
 
+function assigneeInitials(task: TaskWithRelations): string {
+  const profile = task.assignedprofile;
+  if (!profile) return "—";
+  const first = profile.first_name?.trim().charAt(0) ?? "";
+  const last = profile.last_name?.trim().charAt(0) ?? "";
+  return (first + last).toUpperCase() || "—";
+}
+
 export function TaskMobileListRow({
   task,
-  dueBadge,
+  dueBadge: _dueBadge,
   highlighted,
   selectionHandlers,
   timeZone = DEFAULT_SHOP_TIMEZONE,
@@ -34,18 +43,16 @@ export function TaskMobileListRow({
   const { t, i18n } = useTranslation();
   const language = appLanguageFromTag(i18n.language);
   const overdue = isTaskOverdue(task, timeZone);
-  const assignee = task.assignedprofile
-    ? `${task.assignedprofile.first_name ?? ""} ${task.assignedprofile.last_name ?? ""}`.trim()
-    : t("tasks.unassigned");
   const dueLabel = formatTaskDueLabel(task, t, language, timeZone);
   const canComplete = Boolean(onComplete && isOpenTaskStatus(task.status));
+  const statusShort = translatedStatusLabel(t, task.status ?? "", task.status ?? "");
 
   return (
     <article
       id={`task-mobile-row-${task.id}`}
       data-testid={`task-mobile-row-${task.id}`}
       data-highlighted={highlighted}
-      className={`flex min-h-11 items-center gap-2 border-b border-border px-1 py-1.5 ${
+      className={`flex min-h-[3.25rem] gap-2 border-b border-border px-1 py-2 ${
         overdue ? "bg-destructive/[0.04]" : highlighted ? "bg-primary/5" : ""
       }`}
     >
@@ -53,49 +60,47 @@ export function TaskMobileListRow({
         <Checkbox
           aria-label={t("tasks.markDone")}
           data-testid={`task-complete-${task.id}`}
-          className="shrink-0"
+          className="mt-0.5 shrink-0"
           onCheckedChange={(value) => {
             if (value === true) onComplete?.(task.id);
           }}
         />
       ) : (
-        <span className="w-4 shrink-0" aria-hidden />
+        <span className="mt-0.5 w-4 shrink-0" aria-hidden />
       )}
       <button
         type="button"
-        className="min-w-0 flex-1 truncate text-left text-sm font-medium"
+        className="min-w-0 flex-1 text-left"
         onClick={selectionHandlers.onClick}
         onKeyDown={selectionHandlers.onKeyDown}
         aria-label={t("tasks.openTask", { title: task.title ?? "" })}
       >
-        {task.title}
-      </button>
-      <div className="flex max-w-[45%] shrink-0 items-center gap-1.5">
-        {dueLabel ? (
-          <span
-            className={`truncate text-xs tabular-nums ${overdue ? "font-medium text-destructive" : "text-muted-foreground"}`}
-            data-testid="task-due-label"
+        <p className="line-clamp-1 text-sm font-medium">{task.title}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          {dueLabel ? (
+            <span
+              className={overdue ? "font-medium text-destructive" : "tabular-nums"}
+              data-testid="task-due-label"
+            >
+              {dueLabel}
+            </span>
+          ) : (
+            <span>{t("tasks.notSet")}</span>
+          )}
+          <span aria-hidden>·</span>
+          <Badge
+            variant="outline"
+            className={`h-5 max-w-[5.5rem] shrink-0 truncate border-0 px-1.5 text-[10px] font-normal ${getTaskStatusBadgeClass(task.status)}`}
           >
-            {dueLabel}
-          </span>
-        ) : null}
-        {dueBadge && overdue ? (
-          <Badge variant="destructive" className="h-5 px-1 text-[10px]">
-            {t("tasks.overdue")}
+            {statusShort}
           </Badge>
-        ) : null}
-        <Badge
-          className={`h-5 px-1.5 text-[10px] ${getTaskStatusBadgeClass(task.status)}`}
-        >
-          {translatedStatusLabel(t, task.status ?? "", task.status ?? "")}
-        </Badge>
-        <span
-          className="max-w-[4.5rem] truncate text-xs text-muted-foreground sm:inline"
-          data-testid="task-mobile-assignee"
-        >
-          {assignee}
-        </span>
-      </div>
+          <Avatar className="h-5 w-5 shrink-0" data-testid="task-mobile-assignee">
+            <AvatarFallback className="text-[9px]">
+              {assigneeInitials(task)}
+            </AvatarFallback>
+          </Avatar>
+        </div>
+      </button>
     </article>
   );
 }

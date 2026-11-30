@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { TaskWithRelations } from "@/hooks/useTasks";
-import type { Json } from "@/integrations/[REDACTED]/types"; // pragma: allowlist secret
+import type { Json } from "@/integrations/supabase/types"; // pragma: allowlist secret
 import type { TaskExecutionFormState } from "@/features/tasks/components/TaskDetailsExecutionCard";
 import type { TaskDueByValue } from "@/features/tasks/components/TaskDueByFields";
 import type { TaskAudience } from "@/features/tasks/utils/taskAudience";

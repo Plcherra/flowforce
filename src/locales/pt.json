@@ -3583,7 +3583,10 @@
     "detailsTab": "Detalhes",
     "peopleTab": "Pessoas",
     "activityTab": "Atividade",
-    "peopleAndVisibility": "Pessoas e visibilidade"
+    "peopleAndVisibility": "Pessoas e visibilidade",
+    "filters": "Filtros",
+    "moreActions": "Mais ações",
+    "remindersAndActivity": "Lembretes e atividade"
   },
   "shell": {
     "accountSetupRequired": "A configuração da conta é necessária",

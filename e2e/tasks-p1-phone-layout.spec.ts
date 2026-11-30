@@ -25,7 +25,7 @@ test("all tasks phone layout: compact rows, sort control, no horizontal scroll",
   await expect(page.getByTestId("tasks-page")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("tasks-mode-all").click();
   await expect(page.getByTestId("tasks-view-section")).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("tasks-sort-filter")).toBeVisible();
+  await expect(page.getByTestId("tasks-mobile-filters-trigger")).toBeVisible();
   await expect(page.getByTestId("tasks-all-sticky")).toBeVisible();
 
   const list = page.getByTestId("tasks-list");

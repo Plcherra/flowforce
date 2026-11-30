@@ -4,6 +4,7 @@ import type { ReadinessFilter } from "@/features/tasks/utils/readinessFilters";
 import { translatedReadinessHint, translatedStatusLabel } from "@/features/tasks/utils/taskCopy";
 
 interface TaskSummaryCountsRowProps {
+  isMobile?: boolean;
   statusTabs: StatusTabItem[];
   statusFilter: string;
   onStatusChange: (value: string) => void;
@@ -31,6 +32,7 @@ const readinessItems: Array<{
 ];
 
 export function TaskSummaryCountsRow({
+  isMobile = false,
   statusTabs,
   statusFilter,
   onStatusChange,
@@ -39,15 +41,15 @@ export function TaskSummaryCountsRow({
   onReadinessFilterChange,
 }: TaskSummaryCountsRowProps) {
   const { t } = useTranslation();
+  const pillScroll =
+    "flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
   return (
     <div
-      className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+      className={isMobile ? "space-y-1.5" : "flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"}
       data-testid="tasks-summary-counts"
     >
-      <div
-        className="flex flex-wrap items-center gap-1.5"
-        data-testid="tasks-status-summary"
-      >
+      <div className={pillScroll} data-testid="tasks-status-summary">
         {statusTabs.map((tab) => {
           const pressed = statusFilter === tab.value;
           return (
@@ -56,10 +58,10 @@ export function TaskSummaryCountsRow({
               type="button"
               aria-pressed={pressed}
               data-testid={`tasks-status-${tab.value}`}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium tabular-nums transition-colors ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold tabular-nums transition-colors ${
                 pressed
-                  ? "border-primary bg-primary/10 text-foreground"
-                  : "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-muted/60 text-foreground hover:bg-muted"
               }`}
               onClick={() => onStatusChange(tab.value)}
             >
@@ -70,7 +72,7 @@ export function TaskSummaryCountsRow({
         })}
       </div>
       <div
-        className="flex flex-wrap items-center gap-1.5"
+        className={pillScroll}
         data-testid="tasks-warnings"
         aria-label={t("tasks.warnings")}
       >
@@ -81,10 +83,7 @@ export function TaskSummaryCountsRow({
           const hint =
             item.hintKey != null
               ? t(item.hintKey)
-              : translatedReadinessHint(
-                  t,
-                  item.key as ReadinessFilter,
-                );
+              : translatedReadinessHint(t, item.key as ReadinessFilter);
           return (
             <button
               key={item.key}
@@ -92,14 +91,14 @@ export function TaskSummaryCountsRow({
               title={hint}
               aria-pressed={pressed}
               data-testid={`tasks-readiness-${item.key}`}
-              className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-xs tabular-nums ${
+              className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-xs font-medium tabular-nums ${
                 item.destructive
                   ? pressed
-                    ? "border-destructive bg-destructive/15 text-destructive"
-                    : "border-destructive/40 bg-destructive/5 text-destructive"
+                    ? "border-destructive bg-destructive text-destructive-foreground"
+                    : "border-destructive/50 bg-destructive/10 text-destructive"
                   : pressed
-                    ? "border-primary bg-primary/10"
-                    : "border-border bg-muted/40 text-muted-foreground"
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-muted/50 text-muted-foreground"
               }`}
               onClick={() =>
                 onReadinessFilterChange(pressed ? null : item.key)

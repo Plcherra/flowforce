@@ -37,29 +37,46 @@ test("capture compact tasks UI screenshots", async ({ page }) => {
   });
 
   const card = page.locator("[data-testid^='task-card-']").first();
-  if (await card.isVisible()) {
-    await card.click();
-    await expect(page.getByTestId("task-details-dialog")).toBeVisible();
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/tasks-details-after-desktop-1280.png",
-      fullPage: false,
-    });
-    await page.keyboard.press("Escape");
-  }
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await card.click();
+  const dialog = page.getByTestId("task-details-dialog");
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByTestId("task-details-actions")).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/tasks-details-after-desktop-1280.png",
+    fullPage: false,
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
   await page.screenshot({
     path: "/opt/cursor/artifacts/tasks-all-after-phone-390.png",
     fullPage: true,
   });
 
+  await page.getByTestId("tasks-mobile-filters-trigger").click();
+  const filterSheet = page.getByTestId("tasks-mobile-filters-sheet");
+  await expect(filterSheet).toBeVisible();
+  await expect(filterSheet.getByRole("combobox").first()).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/tasks-filters-after-phone-390.png",
+    fullPage: false,
+  });
+  await page.keyboard.press("Escape");
+
   const mobileRow = page.locator("[data-testid^='task-mobile-row-']").first();
-  if (await mobileRow.isVisible()) {
-    await mobileRow.click();
-    await expect(page.getByTestId("task-details-dialog")).toBeVisible();
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/tasks-details-after-phone-390.png",
-      fullPage: false,
-    });
-  }
+  await expect(mobileRow).toBeVisible({ timeout: 15_000 });
+  await mobileRow.click();
+  const mobileDialog = page.getByTestId("task-details-dialog");
+  await expect(mobileDialog).toBeVisible({ timeout: 15_000 });
+  await expect(mobileDialog.getByTestId("task-details-actions")).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/tasks-details-after-phone-390.png",
+    fullPage: false,
+  });
 });

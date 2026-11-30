@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo } from "react";
+import { useMemo } from "react";
 import type { TaskWithRelations } from "@/hooks/useTasks";
 import type {
   TaskPriorityFilter,
@@ -18,24 +18,7 @@ import { TaskGroupedList } from "./TaskGroupedList";
 import { TaskEmptyState } from "./TaskEmptyState";
 import { groupTasksForList } from "@/features/tasks/utils/taskListGroup";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityFeedSkeleton,
-  ReminderListSkeleton,
-} from "@/components/loading/TaskSkeletons";
-
-const RemindersPanel = lazy(() =>
-  import("@/features/tasks/components/reminders/RemindersPanel").then(
-    (module) => ({
-      default: module.RemindersPanel,
-    }),
-  ),
-);
-
-const TaskActivityFeed = lazy(() =>
-  import("@/features/tasks/components/TaskActivityFeed").then((module) => ({
-    default: module.TaskActivityFeed,
-  })),
-);
+import { TasksBelowListSection } from "./TasksBelowListSection";
 
 type TaskListItem = TaskWithRelations & { id: string };
 
@@ -144,6 +127,7 @@ export function TasksAllTasksPanel({
           onCreateCustom={onCreateCustom}
         />
         <TaskSummaryCountsRow
+          isMobile={isMobile}
           statusTabs={statusTabs}
           statusFilter={statusFilter}
           onStatusChange={(value) =>
@@ -179,19 +163,7 @@ export function TasksAllTasksPanel({
         </div>
       )}
 
-      <div
-        className={
-          isMobile ? "space-y-4" : "grid grid-cols-1 gap-4 lg:grid-cols-2"
-        }
-        data-testid="tasks-below-list"
-      >
-        <Suspense fallback={<ReminderListSkeleton />}>
-          <RemindersPanel />
-        </Suspense>
-        <Suspense fallback={<ActivityFeedSkeleton />}>
-          <TaskActivityFeed />
-        </Suspense>
-      </div>
+      <TasksBelowListSection isMobile={isMobile} />
     </div>
   );
 }

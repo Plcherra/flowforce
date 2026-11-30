@@ -1,6 +1,5 @@
 import { format } from "date-fns";
-import { Calendar, CheckCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -20,26 +19,17 @@ import { TaskTimeline } from "./TaskTimeline";
 import { TaskDetailsExecutionCard } from "./TaskDetailsExecutionCard";
 import { TaskAudienceFields } from "./TaskAudienceFields";
 import { TaskDetailsCommentsPanel } from "./TaskDetailsCommentsPanel";
-import { formatTaskDueLabel } from "@/features/tasks/utils/formatTaskDue";
 import type { useTaskDetailsController } from "@/features/tasks/hooks/useTaskDetailsController";
-import type { TaskStatus as WorkflowStatus } from "@/hooks/useTasks";
 
 type Controller = ReturnType<typeof useTaskDetailsController>;
 
 interface TaskDetailsDialogBodyProps {
   controller: Controller;
-  onFillForm?: (formId: string) => void;
 }
 
-export function TaskDetailsDialogBody({
-  controller,
-  onFillForm,
-}: TaskDetailsDialogBodyProps) {
+export function TaskDetailsDialogBody({ controller }: TaskDetailsDialogBodyProps) {
   const {
     t,
-    language,
-    shopTimeZone,
-    user,
     can,
     canEdit,
     currentTask,
@@ -61,119 +51,31 @@ export function TaskDetailsDialogBody({
     newComment,
     setNewComment,
     commentTranslations,
-    pendingTarget,
     optionsLoading,
     assignees,
     positions,
     roles,
     departments,
-    statusActions,
-    taskIsOpen,
-    linkedFormId,
+    shopTimeZone,
     handleSaveExecution,
     handleSaveAudience,
     handleDeleteTask,
     handleAssigneeChange,
     handleAddComment,
-    handleStatusChange,
     refreshComments,
     setViewAudience,
     setEditAudience,
     open,
+    user,
   } = controller;
 
   if (!currentTask) return null;
 
   const showAudience =
     currentTask.created_by === user?.id || can("editTasks");
-  const primaryAction = statusActions.find(
-    (action) => action.target === "completed",
-  );
 
   return (
     <div className="flex flex-col gap-3 pt-3">
-      <div className="grid gap-2 text-sm md:grid-cols-2">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <span className="text-xs uppercase tracking-wide">{t("tasks.assignee")}</span>
-          <Select
-            value={assignmentValue}
-            onValueChange={handleAssigneeChange}
-            disabled={!canEdit || optionsLoading || updatingAssignment}
-          >
-            <SelectTrigger className="h-8">
-              <SelectValue placeholder={t("tasks.selectTeamMember")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">{t("tasks.unassigned")}</SelectItem>
-              {assignees.map((assignee) => (
-                <SelectItem key={assignee.id} value={assignee.id}>
-                  {assignee.first_name} {assignee.last_name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {currentTask.due_date || currentTask.due_at ? (
-          <div className="flex items-center gap-2 text-sm" data-testid="task-details-due">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">{t("tasks.due")}</span>
-            <span>{formatTaskDueLabel(currentTask, t, language, shopTimeZone)}</span>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2" data-testid="task-details-actions">
-        {primaryAction ? (
-          <Button
-            type="button"
-            size="sm"
-            className="h-8"
-            data-testid="task-details-complete"
-            disabled={!!pendingTarget}
-            onClick={() => handleStatusChange(primaryAction.target as WorkflowStatus)}
-          >
-            {pendingTarget === primaryAction.target
-              ? t("tasks.updating")
-              : primaryAction.label}
-          </Button>
-        ) : null}
-        {linkedFormId ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-8"
-            data-testid="task-details-fill"
-            onClick={() => onFillForm?.(linkedFormId)}
-          >
-            {t("tasks.fillAndSend")}
-          </Button>
-        ) : null}
-        {statusActions
-          .filter((action) => action.target !== "completed")
-          .map((action) => (
-            <Button
-              key={action.target}
-              type="button"
-              size="sm"
-              variant={action.variant}
-              className="h-8"
-              data-testid={
-                action.target === "todo" ? "task-details-reopen" : undefined
-              }
-              disabled={!!pendingTarget}
-              onClick={() => handleStatusChange(action.target as WorkflowStatus)}
-            >
-              {pendingTarget === action.target
-                ? t("tasks.updating")
-                : action.label}
-            </Button>
-          ))}
-        <Badge variant="secondary" className="font-normal">
-          {taskIsOpen ? t("tasks.statusTodo") : t("tasks.statusDone")}
-        </Badge>
-      </div>
-
       <Tabs defaultValue="details" className="w-full">
         <TabsList className="grid h-9 w-full grid-cols-3">
           <TabsTrigger value="details" className="text-xs">
@@ -188,6 +90,28 @@ export function TaskDetailsDialogBody({
         </TabsList>
 
         <TabsContent value="details" className="mt-3 space-y-3">
+          <div className="space-y-2 border-b border-border pb-3">
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("tasks.assignee")}
+            </span>
+            <Select
+              value={assignmentValue}
+              onValueChange={handleAssigneeChange}
+              disabled={!canEdit || optionsLoading || updatingAssignment}
+            >
+              <SelectTrigger className="h-8">
+                <SelectValue placeholder={t("tasks.selectTeamMember")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">{t("tasks.unassigned")}</SelectItem>
+                {assignees.map((assignee) => (
+                  <SelectItem key={assignee.id} value={assignee.id}>
+                    {assignee.first_name} {assignee.last_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           {canEdit ? (
             <TaskDetailsExecutionCard
               executionForm={executionForm}
@@ -215,12 +139,6 @@ export function TaskDetailsDialogBody({
                   </dd>
                 </div>
               ) : null}
-              {currentTask.department ? (
-                <div className="flex justify-between gap-4 border-b border-border pb-2">
-                  <dt className="text-muted-foreground">{t("tasks.department")}</dt>
-                  <dd>{currentTask.department.name}</dd>
-                </div>
-              ) : null}
             </dl>
           )}
         </TabsContent>
@@ -234,7 +152,7 @@ export function TaskDetailsDialogBody({
               >
                 {t("tasks.peopleAndVisibility")}
               </CollapsibleTrigger>
-              <CollapsibleContent className="space-y-3 pt-3">
+              <CollapsibleContent className="space-y-3 border-t border-border pt-3">
                 <TaskAudienceFields
                   idPrefix="edit-task"
                   viewAudience={viewAudience}
