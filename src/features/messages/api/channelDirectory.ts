@@ -85,22 +85,6 @@ async function perChannelLatestMeta(
   }
 }
 
-async function rpcLatestTimes(channelIds: string[]): Promise<Map<string, string> | null> {
-  const { data, error } = await db.rpc("message_channel_latest_times", {
-    p_channel_ids: channelIds,
-  });
-  if (error) return null;
-  const latest = new Map<string, string>();
-  for (const row of data ?? []) {
-    const channelId = (row as { channel_id?: string }).channel_id;
-    const stamp = (row as { last_message_at?: string }).last_message_at;
-    if (channelId && stamp) {
-      latest.set(channelId, stamp);
-    }
-  }
-  return latest;
-}
-
 async function fillMissingPreviews(latest: Map<string, ChannelLatestMeta>) {
   const ids = [...latest.entries()]
     .filter(([, value]) => value.preview === null)
@@ -133,29 +117,6 @@ async function resolveChannelLatestMeta(
   }
 
   if (needsLookup.length === 0) {
-    await fillMissingPreviews(latest);
-    return latest;
-  }
-
-  const fromRpc = await rpcLatestTimes(needsLookup);
-  if (fromRpc) {
-    for (const id of needsLookup) {
-      const stamp = fromRpc.get(id);
-      if (stamp) {
-        latest.set(id, { at: stamp, preview: null });
-      }
-    }
-    const stillMissing = needsLookup.filter((id) => !latest.has(id));
-    const previewLookup = stillMissing.length > 0 ? stillMissing : needsLookup;
-    const withPreview = new Map<string, ChannelLatestMeta>();
-    await perChannelLatestMeta(previewLookup, withPreview);
-    for (const [id, meta] of withPreview) {
-      const existing = latest.get(id);
-      latest.set(id, {
-        at: existing?.at ?? meta.at,
-        preview: meta.preview,
-      });
-    }
     await fillMissingPreviews(latest);
     return latest;
   }
