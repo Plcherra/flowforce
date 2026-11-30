@@ -85,7 +85,11 @@ requireIncludes(
 
 requireIncludes(
   appShell,
-  ["useMobilePushNotifications", "companyId: companyId ?? undefined"],
+  [
+    "useMobilePushNotifications",
+    "MobilePushPermissionPrompt",
+    "companyId: companyId ?? undefined",
+  ],
   "app shell mobile push registration",
 );
 

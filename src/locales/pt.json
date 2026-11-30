@@ -3589,6 +3589,17 @@
     "typeLabel": "Tipo",
     "remindersAndActivity": "Lembretes e atividade"
   },
+  "mobile": {
+    "native": {
+      "offlineTitle": "Sem ligação",
+      "offlineBody": "O FlowForce precisa de internet para carregar o seu espaço de trabalho na app móvel. Verifique a rede e tente novamente.",
+      "offlineRetry": "Tentar novamente",
+      "pushPromptTitle": "Acompanhe o trabalho urgente",
+      "pushPromptBody": "Ative notificações de tarefas, alterações de horário, mensagens e aprovações.",
+      "pushPromptEnable": "Ativar notificações",
+      "pushPromptDismiss": "Agora não"
+    }
+  },
   "shell": {
     "accountSetupRequired": "A configuração da conta é necessária",
     "clear": "Limpar",

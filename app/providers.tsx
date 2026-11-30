@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 // Initialize i18next, including the React binding, before using it.
 import "@/i18n/client";
 import type { AppLanguage } from "@/i18n/resolveLanguage";
+import { CapacitorNativeShell } from "@/app-shell/mobile/CapacitorNativeShell";
 
 export function Providers({
   children,
@@ -92,6 +93,7 @@ export function Providers({
           <ProfileProvider>
             <LanguageProvider initialLanguage={initialLanguage}>
               <TooltipProvider>
+                <CapacitorNativeShell />
                 {children}
                 <Toaster />
               </TooltipProvider>

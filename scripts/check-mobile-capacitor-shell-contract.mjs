@@ -3,7 +3,11 @@ import { join } from "node:path";
 import { createJiti } from "jiti";
 
 const root = process.cwd();
-const jiti = createJiti(import.meta.url);
+const jiti = createJiti(import.meta.url, {
+  alias: {
+    "@": join(root, "src"),
+  },
+});
 
 const readText = (relativePath) => {
   const absolutePath = join(root, relativePath);
@@ -29,6 +33,9 @@ const requireIncludes = (text, needles, label) => {
 
 const packageJson = JSON.parse(readText("package.json"));
 const config = readText("capacitor.config.ts");
+const serverContract = readText(
+  "src/services/mobile/capacitorServerContract.ts",
+);
 const fallback = readText("mobile-shell/index.html");
 const service = readText("src/services/mobile/mobileCapacitorShell.ts");
 const doc = readText("docs/mobile-capacitor-shell.md");
@@ -77,7 +84,7 @@ requireIncludes(
 );
 
 requireIncludes(
-  config,
+  `${config}\n${serverContract}`,
   [
     "com.flowforce.app",
     "FlowForce",
@@ -85,9 +92,18 @@ requireIncludes(
     "CAPACITOR_SERVER_URL",
     "allowNavigation",
     "*.flowforce.app",
+    "flowforce.uk",
+    "www.flowforce.uk",
     "SplashScreen",
+    "StatusBar",
   ],
   "Capacitor config",
+);
+
+requireIncludes(
+  readText("src/app-shell/mobile/CapacitorNativeShell.tsx"),
+  ["@capacitor/app", "@capacitor/browser", "capacitor-native"],
+  "Capacitor native shell runtime",
 );
 
 requireIncludes(
@@ -118,14 +134,15 @@ requireIncludes(
 requireIncludes(
   doc,
   [
-    "fresh shell",
     "CAPACITOR_SERVER_URL",
-    "iOS project: `ios/App`",
-    "Android project: `android`",
-    "Remaining Native Blockers",
-    "Local Android Java Runtime",
-    "Android Studio's bundled JBR",
-    "Supabase auth redirect allowlists",
+    "ios/App",
+    "android",
+    "Pedro-only checklist",
+    "redirect allowlist",
+    "flowforce.uk",
+    "Android Studio",
+    "bundled JBR",
+    "CapacitorNativeShell",
   ],
   "mobile Capacitor shell doc",
 );
@@ -169,6 +186,14 @@ const shell = await jiti.import(
 
 if (!shell.isMobileCapacitorShellReady()) {
   throw new Error("Mobile Capacitor shell contract is not ready");
+}
+
+const deepLink = await jiti.import(
+  join(root, "src/services/mobile/mobileNativeDeepLink.ts"),
+);
+
+if (!deepLink.isMobileNativeDeepLinkReady()) {
+  throw new Error("Mobile native deep link contract is not ready");
 }
 
 process.stdout.write("OK mobile Capacitor shell contract\n");
