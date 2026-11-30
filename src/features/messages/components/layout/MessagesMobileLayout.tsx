@@ -10,15 +10,6 @@ interface MessagesMobileLayoutProps {
   canSend: boolean;
 }
 
-function isChannelAdmin(vm: MessagesViewModel) {
-  if (!vm.currentChannel || !vm.profile) return false;
-  const role = (vm.profile.role ?? "").toLowerCase();
-  return (
-    vm.currentChannel.created_by === vm.profile.id ||
-    ["admin", "owner", "company_admin"].includes(role)
-  );
-}
-
 export function MessagesMobileLayout({ vm, canSend }: MessagesMobileLayoutProps) {
   const { can } = useCan();
   const canManage = can("messages.manage");
@@ -66,7 +57,7 @@ export function MessagesMobileLayout({ vm, canSend }: MessagesMobileLayoutProps)
         loadingOlder={vm.loadingOlder}
         hasMoreOlder={vm.hasMoreOlder}
         onLoadOlder={vm.loadOlderMessages}
-        isChannelAdmin={isChannelAdmin(vm) || canManage}
+        isChannelAdmin={canManage}
         onShowChannelMembers={() => vm.setShowChannelMembers(true)}
         onShowChannelSettings={() => vm.setShowChannelSettings(true)}
         onSendMessage={vm.handleSendMessage}
