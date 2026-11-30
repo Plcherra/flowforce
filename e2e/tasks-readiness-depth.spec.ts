@@ -49,14 +49,14 @@ test("readiness chips filter overdue and unassigned tasks", async ({ page }) => 
 
   await page.goto("/app/tasks");
   await page.getByTestId("tasks-mode-all").click();
-  await expect(page.getByTestId("tasks-readiness-counts")).toBeVisible({
+  await expect(page.getByTestId("tasks-warnings")).toBeVisible({
     timeout: 30_000,
   });
 
   const overdueChip = page.getByTestId("tasks-readiness-overdue");
   const unassignedChip = page.getByTestId("tasks-readiness-unassigned");
-  await expect(overdueChip.locator(".tabular-nums")).toHaveText("1");
-  await expect(unassignedChip.locator(".tabular-nums")).toHaveText("1");
+  await expect(overdueChip).toContainText("1");
+  await expect(unassignedChip).toContainText("1");
 
   await overdueChip.click();
   await expect(overdueChip).toHaveAttribute("aria-pressed", "true");
@@ -91,6 +91,7 @@ function taskRow(
   title: string,
   dueDate: string | null,
   assignedTo: string | null,
+  dueAt?: string | null,
 ) {
   const now = new Date().toISOString();
   return {
@@ -103,6 +104,7 @@ function taskRow(
     created_by: "00000000-0000-4000-8000-000000000001",
     goal_id: null,
     due_date: dueDate,
+    due_at: dueAt ?? null,
     estimated_hours: null,
     actual_hours: null,
     attachments: null,
@@ -139,8 +141,15 @@ async function blockTaskNotificationWrites(page: Page) {
 
 async function injectReadinessTasks(page: Page) {
   const overdueDue = format(subDays(new Date(), 2), "yyyy-MM-dd");
+  const overdueAt = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
   const fixtures = [
-    taskRow(OVERDUE_ID, "E2E overdue readiness", overdueDue, "00000000-0000-4000-8000-000000000099"),
+    taskRow(
+      OVERDUE_ID,
+      "E2E overdue readiness",
+      overdueDue,
+      "00000000-0000-4000-8000-000000000099",
+      overdueAt,
+    ),
     taskRow(UNASSIGNED_ID, "E2E unassigned readiness", null, null),
   ];
   await page.route("**/rest/v1/tasks*", async (route) => {

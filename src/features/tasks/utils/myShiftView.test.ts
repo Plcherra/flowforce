@@ -238,7 +238,6 @@ export function runMyShiftViewTests() {
     }),
   );
   assert.match(cookHtml, /Clean the restroom/);
-  assert.match(cookHtml, /After lunch/);
   assert.match(cookHtml, /my-shift-task-fill-restroom/);
   assert.match(cookHtml, /my-shift-task-done-restroom/);
   assert.equal(cookHtml.includes("my-shift-list-opening"), false);

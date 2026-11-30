@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { getTaskStatusBadgeClass } from "@/constants/taskStatus";
 import type { TaskWithRelations } from "@/hooks/useTasks";
 import { appLanguageFromTag } from "@/i18n/resolveLanguage";
@@ -13,17 +13,6 @@ import { isOpenTaskStatus } from "@/features/tasks/utils/simpleTaskWorkflow";
 import { translatedStatusLabel } from "@/features/tasks/utils/taskCopy";
 import type { DueBadge } from "../types/filters";
 import type { SelectionHandlers } from "../hooks/useTaskSelection";
-import type { TFunction } from "i18next";
-
-function dueBadgeText(t: TFunction, label: string): string {
-  if (label === "Completed") return t("tasks.statusDone");
-  if (label === "Overdue") return t("tasks.overdue");
-  if (label === "Due Soon") return t("tasks.dueSoon");
-  if (label.startsWith("Due ")) {
-    return t("tasks.dueOn", { date: label.slice(4) });
-  }
-  return label;
-}
 
 interface TaskMobileListRowProps {
   task: TaskWithRelations;
@@ -49,63 +38,64 @@ export function TaskMobileListRow({
     ? `${task.assignedprofile.first_name ?? ""} ${task.assignedprofile.last_name ?? ""}`.trim()
     : t("tasks.unassigned");
   const dueLabel = formatTaskDueLabel(task, t, language, timeZone);
+  const canComplete = Boolean(onComplete && isOpenTaskStatus(task.status));
 
   return (
     <article
       id={`task-mobile-row-${task.id}`}
       data-testid={`task-mobile-row-${task.id}`}
       data-highlighted={highlighted}
-      className={`space-y-2 rounded-xl border bg-card p-3 shadow-sm ${
-        overdue
-          ? "border-destructive/50 bg-destructive/5"
-          : highlighted
-            ? "ring-2 ring-primary"
-            : "border-border"
+      className={`flex min-h-11 items-center gap-2 border-b border-border px-1 py-1.5 ${
+        overdue ? "bg-destructive/[0.04]" : highlighted ? "bg-primary/5" : ""
       }`}
     >
+      {canComplete ? (
+        <Checkbox
+          aria-label={t("tasks.markDone")}
+          data-testid={`task-complete-${task.id}`}
+          className="shrink-0"
+          onCheckedChange={(value) => {
+            if (value === true) onComplete?.(task.id);
+          }}
+        />
+      ) : (
+        <span className="w-4 shrink-0" aria-hidden />
+      )}
       <button
         type="button"
-        className="w-full space-y-2 text-left"
+        className="min-w-0 flex-1 truncate text-left text-sm font-medium"
         onClick={selectionHandlers.onClick}
         onKeyDown={selectionHandlers.onKeyDown}
         aria-label={t("tasks.openTask", { title: task.title ?? "" })}
       >
-        <p className="text-base font-semibold leading-snug">{task.title}</p>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          {dueLabel ? (
-            <span
-              className={overdue ? "font-medium text-destructive" : ""}
-              data-testid="task-due-label"
-            >
-              {dueLabel}
-            </span>
-          ) : (
-            <span>{t("tasks.notSet")}</span>
-          )}
-          {dueBadge && overdue ? (
-            <Badge variant="destructive" className="text-xs" data-testid="task-due-badge">
-              {dueBadgeText(t, dueBadge.label)}
-            </Badge>
-          ) : null}
-          <span className="text-muted-foreground" aria-hidden>
-            ·
-          </span>
-          <span data-testid="task-mobile-assignee">{assignee}</span>
-          <Badge className={getTaskStatusBadgeClass(task.status)}>
-            {translatedStatusLabel(t, task.status ?? "", task.status ?? "")}
-          </Badge>
-        </div>
+        {task.title}
       </button>
-      {onComplete && isOpenTaskStatus(task.status) ? (
-        <Button
-          type="button"
-          className="min-h-11 w-full"
-          data-testid={`task-complete-${task.id}`}
-          onClick={() => onComplete(task.id)}
+      <div className="flex max-w-[45%] shrink-0 items-center gap-1.5">
+        {dueLabel ? (
+          <span
+            className={`truncate text-xs tabular-nums ${overdue ? "font-medium text-destructive" : "text-muted-foreground"}`}
+            data-testid="task-due-label"
+          >
+            {dueLabel}
+          </span>
+        ) : null}
+        {dueBadge && overdue ? (
+          <Badge variant="destructive" className="h-5 px-1 text-[10px]">
+            {t("tasks.overdue")}
+          </Badge>
+        ) : null}
+        <Badge
+          className={`h-5 px-1.5 text-[10px] ${getTaskStatusBadgeClass(task.status)}`}
         >
-          {t("tasks.markDone")}
-        </Button>
-      ) : null}
+          {translatedStatusLabel(t, task.status ?? "", task.status ?? "")}
+        </Badge>
+        <span
+          className="max-w-[4.5rem] truncate text-xs text-muted-foreground sm:inline"
+          data-testid="task-mobile-assignee"
+        >
+          {assignee}
+        </span>
+      </div>
     </article>
   );
 }

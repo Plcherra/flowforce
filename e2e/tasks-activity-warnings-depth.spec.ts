@@ -57,13 +57,11 @@ test("all tasks shows execution warnings and mocked activity feed", async ({
   await expect(page.getByTestId("tasks-warnings")).toBeVisible({
     timeout: 30_000,
   });
-  await expect(
-    page.getByTestId("tasks-warnings").getByRole("button", { name: /Overdue task E2E overdue/ }),
-  ).toBeVisible();
-  await page
-    .getByTestId("tasks-warnings")
-    .getByRole("button", { name: /Overdue task E2E overdue/ })
-    .click();
+  const overduePill = page.getByTestId("tasks-readiness-overdue");
+  await expect(overduePill).toBeVisible();
+  await overduePill.click();
+  await expect(page.getByTestId(`task-card-${OVERDUE_TASK_ID}`)).toBeVisible();
+  await page.getByTestId(`task-card-${OVERDUE_TASK_ID}`).click();
   await expect(page.getByTestId("task-details-dialog")).toBeVisible({
     timeout: 20_000,
   });
