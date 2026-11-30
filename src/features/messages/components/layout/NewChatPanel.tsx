@@ -105,6 +105,8 @@ export function NewChatPanel({
                   <button
                     key={user.id}
                     type="button"
+                    data-testid="new-chat-person"
+                    data-person-name={name}
                     disabled={busy}
                     onClick={() => {
                       if (groupMode) {

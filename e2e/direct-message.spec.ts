@@ -41,7 +41,10 @@ test("a direct message arrives in the other account as a chat", async ({
     await page.goto("/app/messages");
     await page.getByTestId("new-chat").click();
     await page.locator("#new-chat-search").fill(recipientName.split(" ")[0] ?? recipientName);
-    await page.getByRole("button", { name: recipientName }).click();
+    await page
+      .getByTestId("new-chat-person")
+      .filter({ hasText: recipientName })
+      .click();
     const composer = page.getByTestId("chat-composer");
     await expect(composer).toBeVisible();
     await composer.locator("textarea").fill(text);
