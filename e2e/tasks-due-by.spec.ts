@@ -37,7 +37,9 @@ test("creates a task with a due-by time and shows it on the card", async ({
     await page.locator("#tasks-search").fill(title);
     const card = page
       .getByTestId("tasks-list")
-      .getByRole("button", { name: title });
+      .locator("[data-testid^='task-card-']")
+      .filter({ hasText: title })
+      .first();
     await expect(card).toBeVisible({ timeout: 20_000 });
     const dueLabel = card.getByTestId("task-due-label");
     await expect(dueLabel).toBeVisible();

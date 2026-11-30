@@ -21,6 +21,10 @@ async function signIn(page: Page, baseUrl: string) {
 }
 
 test("capture production tasks UI before screenshots", async ({ page }) => {
+  test.skip(
+    Boolean(process.env.CI),
+    "Production before screenshots are captured locally for PR assets.",
+  );
   test.setTimeout(180_000);
   await page.addInitScript(() => {
     window.localStorage.setItem("i18nextLng", "en");

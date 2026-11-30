@@ -68,6 +68,7 @@ test("all tasks shows execution warnings and mocked activity feed", async ({
   await page.keyboard.press("Escape");
 
   await expect(page.getByTestId("tasks-below-list")).toBeVisible();
+  await page.getByTestId("tasks-below-list-toggle").click();
   await expect(page.getByTestId("task-activity-feed")).toBeVisible({
     timeout: 30_000,
   });

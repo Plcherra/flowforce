@@ -1,5 +1,8 @@
+import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { missingE2eEnv } from "./required-env";
+
+mkdirSync("/opt/cursor/artifacts", { recursive: true });
 
 test.beforeAll(() => {
   const missing = missingE2eEnv();
@@ -19,6 +22,10 @@ async function signIn(page: Page) {
 }
 
 test("capture compact tasks UI screenshots", async ({ page }) => {
+  test.skip(
+    Boolean(process.env.CI),
+    "Screenshot capture runs locally for PR assets.",
+  );
   test.setTimeout(120_000);
   await page.addInitScript(() => {
     window.localStorage.setItem("i18nextLng", "en");
