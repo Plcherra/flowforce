@@ -28,7 +28,7 @@ interface MessagesMainAreaProps {
   onThreadMessage: (message: ThreadMessage) => void;
   isMobile?: boolean;
   onBack?: () => void;
-  currentUserId: string | null;
+  viewerIds: string[];
   onDeleteMessage: (messageId: string) => Promise<void>;
   onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
 }
@@ -47,7 +47,7 @@ export function MessagesMainArea({
   onThreadMessage,
   isMobile = false,
   onBack,
-  currentUserId,
+  viewerIds,
   onDeleteMessage,
   onUpdateMessage,
 }: MessagesMainAreaProps) {
@@ -85,7 +85,7 @@ export function MessagesMainArea({
         hasMoreOlder={hasMoreOlder}
         onLoadOlder={onLoadOlder}
         onThreadMessage={onThreadMessage}
-        currentUserId={currentUserId}
+        viewerIds={viewerIds}
         onDeleteMessage={onDeleteMessage}
         onUpdateMessage={onUpdateMessage}
         channelMembers={channel?.channel_members ?? []}

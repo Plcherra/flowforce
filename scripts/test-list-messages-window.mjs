@@ -14,6 +14,10 @@ try {
     "../src/features/messages/listMessagesWindow.test.ts",
   );
   runListMessagesWindowTests();
+  const { runMessageThreadLayoutTests } = importTs(
+    "../src/features/messages/components/conversations/messageThreadLayout.test.ts",
+  );
+  runMessageThreadLayoutTests();
   console.log("list messages window tests passed");
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);

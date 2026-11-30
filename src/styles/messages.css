@@ -13,6 +13,16 @@ html[data-messages-mobile-thread="true"] .messages-page {
   height: auto;
 }
 
+.messages-page [data-testid="chat-composer-host"] {
+  padding-bottom: calc(var(--bottom-nav-stack, 5.85rem) + 0.5rem);
+}
+
+html[data-messages-mobile-thread="true"]
+  .messages-page
+  [data-testid="chat-composer-host"] {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 .messages-page {
   --messages-divider-color: rgba(226, 232, 240, 1);
   --messages-divider-color-active: rgba(59, 130, 246, 0.85);

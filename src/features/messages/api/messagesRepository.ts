@@ -69,6 +69,7 @@ const RawMessageSchema = z
     channel_id: z.string(),
     sender_id: z.string().optional(),
     senderid: z.string().optional(),
+    senderId: z.string().optional(),
     content: z.string(),
     created_at: z.string(),
     updated_at: z.string(),
@@ -99,7 +100,8 @@ const RawMessageSchema = z
   .passthrough()
   .transform((message) => ({
     ...message,
-    senderid: message.senderid ?? message.sender_id ?? "",
+    senderid: message.senderid ?? message.sender_id ?? message.senderId ?? "",
+    sender_id: message.sender_id ?? message.senderid ?? message.senderId ?? "",
     reply_toid: message.reply_toid ?? message.reply_to_id ?? null,
     senderprofile: message.senderprofile ?? {
       first_name: "",

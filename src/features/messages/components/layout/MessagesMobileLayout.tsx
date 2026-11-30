@@ -76,7 +76,7 @@ export function MessagesMobileLayout({ vm, canSend }: MessagesMobileLayoutProps)
           vm.setShowMobileSidebar(true);
           vm.setCurrentChannelId(null);
         }}
-        currentUserId={vm.profile?.id ?? null}
+        viewerIds={vm.viewerIds}
         onDeleteMessage={vm.handleDeleteMessage}
         onUpdateMessage={vm.handleUpdateMessage}
       />

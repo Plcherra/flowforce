@@ -20,6 +20,9 @@ test.beforeAll(() => {
 });
 
 test.beforeEach(async ({ page }) => {
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
   await page.addInitScript(() => {
     window.localStorage.setItem("i18nextLng", "en");
   });
@@ -61,6 +64,9 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await expect(transcript).toBeVisible({ timeout: 30_000 });
   await expect(transcript).toContainText("Morning briefing note");
   await expect(page.getByTestId("chat-composer").getByRole("textbox")).toBeEnabled();
+  await expect(
+    page.getByTestId("chat-bubble").filter({ hasText: "Morning briefing note" }),
+  ).toBeVisible();
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-desktop-thread-1280.png"),
     fullPage: false,
@@ -77,6 +83,12 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await expect(transcript).toContainText("Morning briefing note");
   await expect(page.getByRole("button", { name: "Back to chats" })).toBeVisible();
   await expect(page.getByTestId("bottom-nav")).toBeHidden();
+  const composer = page.getByTestId("chat-composer");
+  await expect(composer.getByRole("button", { name: /attach file/i })).toBeVisible();
+  await expect(composer.getByRole("textbox")).toBeVisible();
+  await expect(
+    composer.getByRole("button", { name: /send/i }),
+  ).toBeVisible();
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-phone-thread-390.png"),
     fullPage: false,
@@ -91,9 +103,41 @@ async function signIn(page: Page) {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
   await page.waitForURL(/\/app\//, { timeout: 60_000 });
+  await waitForSignedInUserId();
+  const authId = await readAuthUserId(page);
+  if (authId) signedInUserId = authId;
+}
+
+async function readAuthUserId(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.includes("auth-token")) continue;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const session = JSON.parse(raw) as { user?: { id?: string } };
+        if (session.user?.id) return session.user.id;
+      } catch {
+        continue;
+      }
+    }
+    return "";
+  });
+}
+
+async function waitForSignedInUserId(maxMs = 30_000) {
+  const started = Date.now();
+  while (!signedInUserId && Date.now() - started < maxMs) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!signedInUserId) {
+    throw new Error("signedInUserId was not captured from profiles responses");
+  }
 }
 
 async function injectScreenshotFixture(page: Page) {
+  const actorId = await readAuthUserId(page);
+  if (actorId) signedInUserId = actorId;
   const userId = () => signedInUserId || "99999999-9999-4999-8999-999999999999";
 
   await page.route("**/rest/v1/channel_members*", async (route) => {
@@ -168,11 +212,21 @@ async function injectScreenshotFixture(page: Page) {
       await fulfillGetWithJson(route, () => []);
       return;
     }
+    if (!signedInUserId) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      });
+      return;
+    }
+    const peerId = "11111111-1111-4111-8111-111111111111";
     const rows = [
       {
         id: "shot-msg-1",
         channel_id: CHANNEL_ID,
         sender_id: userId(),
+        senderid: userId(),
         content: "Morning briefing note",
         created_at: "2026-11-30T15:30:00.000Z",
         updated_at: "2026-11-30T15:30:00.000Z",
@@ -183,16 +237,38 @@ async function injectScreenshotFixture(page: Page) {
         id: "shot-msg-2",
         channel_id: CHANNEL_ID,
         sender_id: userId(),
+        senderid: userId(),
         content: "Please confirm stock check before close.",
-        created_at: "2026-11-30T15:28:00.000Z",
-        updated_at: "2026-11-30T15:28:00.000Z",
+        created_at: "2026-11-30T15:29:30.000Z",
+        updated_at: "2026-11-30T15:29:30.000Z",
         attachments: [],
         senderprofile: { first_name: "Owner", last_name: "QA", avatar_url: null },
+      },
+      {
+        id: "shot-msg-peer-1",
+        channel_id: CHANNEL_ID,
+        sender_id: peerId,
+        content: "Opening checklist is posted in Tasks.",
+        created_at: "2026-11-30T15:20:00.000Z",
+        updated_at: "2026-11-30T15:20:00.000Z",
+        attachments: [],
+        senderprofile: { first_name: "Sam", last_name: "Manager", avatar_url: null },
+      },
+      {
+        id: "shot-msg-peer-2",
+        channel_id: CHANNEL_ID,
+        sender_id: peerId,
+        content: "Can you confirm the pastry count?",
+        created_at: "2026-11-30T15:21:00.000Z",
+        updated_at: "2026-11-30T15:21:00.000Z",
+        attachments: [],
+        senderprofile: { first_name: "Sam", last_name: "Manager", avatar_url: null },
       },
       {
         id: "shot-msg-3",
         channel_id: CHANNEL_ID,
         sender_id: userId(),
+        senderid: userId(),
         content: "Earlier shift handoff complete.",
         created_at: "2026-11-30T14:00:00.000Z",
         updated_at: "2026-11-30T14:00:00.000Z",

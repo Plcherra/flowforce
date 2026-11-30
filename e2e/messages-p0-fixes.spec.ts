@@ -95,9 +95,42 @@ async function signIn(page: Page) {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
   await page.waitForURL(/\/app\//, { timeout: 60_000 });
+  await waitForSignedInUserId();
+  const authId = await readAuthUserId(page);
+  if (authId) signedInUserId = authId;
+}
+
+async function readAuthUserId(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.includes("auth-token")) continue;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const session = JSON.parse(raw) as { user?: { id?: string } };
+        if (session.user?.id) return session.user.id;
+      } catch {
+        continue;
+      }
+    }
+    return "";
+  });
+}
+
+async function waitForSignedInUserId(maxMs = 30_000) {
+  const started = Date.now();
+  while (!signedInUserId && Date.now() - started < maxMs) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!signedInUserId) {
+    throw new Error("signedInUserId was not captured from profiles responses");
+  }
 }
 
 async function injectWindowChannel(page: Page) {
+  const actorId = await readAuthUserId(page);
+  if (actorId) signedInUserId = actorId;
+
   await page.route("**/rest/v1/channel_members*", async (route) => {
     if (route.request().method() !== "GET") {
       await route.continue();
@@ -168,11 +201,20 @@ async function injectWindowChannel(page: Page) {
       await fulfillGetWithJson(route, () => []);
       return;
     }
+    if (!signedInUserId) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      });
+      return;
+    }
     const rows = [
       {
         id: "msg-new",
         channel_id: CHANNEL_ID,
-        sender_id: signedInUserId || CHANNEL_ID,
+        sender_id: signedInUserId,
+        senderid: signedInUserId,
         content: "Newest floor note",
         created_at: "2026-11-30T15:00:00.000Z",
         updated_at: "2026-11-30T15:00:00.000Z",
@@ -182,7 +224,8 @@ async function injectWindowChannel(page: Page) {
       ...Array.from({ length: 49 }, (_, index) => ({
         id: `msg-fill-${index}`,
         channel_id: CHANNEL_ID,
-        sender_id: signedInUserId || CHANNEL_ID,
+        sender_id: signedInUserId,
+        senderid: signedInUserId,
         content: `fill-${index}`,
         created_at: new Date(2026, 10, 1, 10, index).toISOString(),
         updated_at: new Date(2026, 10, 1, 10, index).toISOString(),

@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "@/lib/router-adapter";
 
 import { useMessages } from "@/hooks/useMessages";
+import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
@@ -89,6 +90,7 @@ interface MessagesViewModelState {
   handleAvailabilityChange: (value: boolean) => Promise<void>;
   canToggleAvailability: boolean;
   profile: ProfileDetails;
+  viewerIds: string[];
 }
 
 export function useMessagesViewModel(): MessagesViewModelState {
@@ -109,7 +111,14 @@ export function useMessagesViewModel(): MessagesViewModelState {
     error: messagesError,
     clearError: clearMessagesError,
   } = useMessages();
+  const { user } = useAuth();
   const { profile } = useProfile();
+  const viewerIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (user?.id) ids.add(user.id);
+    if (profile?.id) ids.add(profile.id);
+    return [...ids];
+  }, [profile?.id, user?.id]);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { toast } = useToast();
@@ -475,6 +484,7 @@ export function useMessagesViewModel(): MessagesViewModelState {
     handleAvailabilityChange,
     canToggleAvailability,
     profile,
+    viewerIds,
     handleDeleteChannel,
     handleChannelUpdated,
     handleUpdateMessage,
