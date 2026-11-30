@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send } from "lucide-react";
 import { MessageAttachments } from "./MessageAttachments";
+import { ComposerAttachmentPreview } from "./ComposerAttachmentPreview";
 import type { MessageAttachment } from "@/types/messages";
 import { useToast } from "@/hooks/use-toast";
 import { useCanSendMessages } from "@/features/messages/permissions/canSendMessages";
@@ -103,13 +104,18 @@ export function MessageInput({
   return (
     <div className="border-t border-border/70 px-2 py-2 sm:px-3">
       {messageAttachments.length > 0 ? (
-        <div className="mb-2">
-          <MessageAttachments
-            messageId={channelId}
+        <div className="mb-2 space-y-1.5">
+          <ComposerAttachmentPreview
             attachments={messageAttachments}
-            onAttachmentsChange={setMessageAttachments}
-            showAttachControl={false}
+            onRemove={(attachment) =>
+              setMessageAttachments((current) =>
+                current.filter((item) => item.id !== attachment.id),
+              )
+            }
           />
+          <p className="text-[10px] text-muted-foreground">
+            {t("messages.attachmentMaxSizeHint")}
+          </p>
         </div>
       ) : null}
       <form

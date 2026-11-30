@@ -58,6 +58,8 @@ export interface MessageAttachment {
   type: string;
   url?: string;
   path?: string;
+  /** Ephemeral blob URL for composer previews (not persisted). */
+  localPreviewUrl?: string;
 }
 
 export interface SearchResult {

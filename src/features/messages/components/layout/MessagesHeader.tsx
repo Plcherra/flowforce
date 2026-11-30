@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MoreVertical, Settings, Users } from "lucide-react";
+import { ArrowLeft, MoreVertical, Search, Settings, Users } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +19,7 @@ interface MessagesHeaderProps {
   onShowChannelSettings: () => void;
   isMobile?: boolean;
   onBack?: () => void;
+  onOpenSearch?: () => void;
 }
 
 export function MessagesHeader({
@@ -28,6 +29,7 @@ export function MessagesHeader({
   onShowChannelSettings,
   isMobile = false,
   onBack,
+  onOpenSearch,
 }: MessagesHeaderProps) {
   const { t } = useTranslation();
   const { profile } = useProfile();
@@ -68,8 +70,20 @@ export function MessagesHeader({
           </div>
         </div>
 
+        <div className="flex items-center gap-1">
+          {onOpenSearch ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onOpenSearch}
+              aria-label={t("messages.searchMessages")}
+              data-testid="messages-search-open"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+          ) : null}
         {!isDirect && (
-          <div className="flex items-center gap-1">
+          <>
             <Button
               size="sm"
               variant="ghost"
@@ -92,8 +106,9 @@ export function MessagesHeader({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-          </div>
+          </>
         )}
+        </div>
       </div>
     </div>
   );

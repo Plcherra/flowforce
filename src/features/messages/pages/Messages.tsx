@@ -39,7 +39,7 @@ export default function Messages() {
 
   return (
     <ErrorBoundary fallbackRender={MessagesErrorFallback}>
-      <div className="messages-workspace-bleed -mx-4 -mt-4 flex h-[calc(100dvh-3rem-var(--bottom-nav-stack,5.85rem))] min-h-0 flex-col overflow-hidden">
+      <div className="messages-workspace-bleed -mx-4 -mt-4 flex h-[calc(100dvh-3rem-var(--bottom-nav-stack,5.85rem))] min-h-0 flex-col overflow-hidden md:mx-0 md:mt-0 md:rounded-xl md:border md:border-border">
         <MessagesShell
           viewModel={viewModel}
           organizationId={organizationId}

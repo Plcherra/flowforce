@@ -70,6 +70,8 @@ export function MessagesMobileLayout({ vm, canSend }: MessagesMobileLayoutProps)
         viewerIds={vm.viewerIds}
         onDeleteMessage={vm.handleDeleteMessage}
         onUpdateMessage={vm.handleUpdateMessage}
+        onOpenSearch={() => vm.setShowMessageSearch(true)}
+        liveUpdatesConnected={vm.liveUpdatesConnected}
       />
     </div>
   );

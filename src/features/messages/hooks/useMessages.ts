@@ -14,6 +14,7 @@ export function useMessages() {
     updateLastRead,
     refetchChannels,
     deleteChannel,
+    channelsRealtimeSubscribed,
     error: channelsError,
     clearError: clearChannelsError,
   } = useMessageChannels();
@@ -26,6 +27,7 @@ export function useMessages() {
     refetchMessages,
     appendMessage,
     loadOlderMessages,
+    messagesRealtimeSubscribed,
     error: messagesError,
     clearError: clearMessagesError,
   } = useChannelMessages(currentChannelId);
@@ -68,6 +70,9 @@ export function useMessages() {
     refetchMessages,
     appendMessage,
     deleteMessage,
+
+    channelsRealtimeSubscribed,
+    messagesRealtimeSubscribed,
 
     // Error state
     error: channelsError ?? messagesError ?? null,

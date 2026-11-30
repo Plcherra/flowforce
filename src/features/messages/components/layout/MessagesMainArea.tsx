@@ -4,6 +4,7 @@ import { MessagesHeader } from "./MessagesHeader";
 import { MessageInput } from "@/features/messages/components/conversations/MessageInput";
 import { MessagesList } from "@/features/messages/components/conversations/MessagesList";
 import { useComposerViewportPadding } from "@/features/messages/hooks/useComposerViewportPadding";
+import { MessagesReconnectBanner } from "./MessagesReconnectBanner";
 import type {
   MessageChannel,
   Message,
@@ -31,6 +32,8 @@ interface MessagesMainAreaProps {
   viewerIds: string[];
   onDeleteMessage: (messageId: string) => Promise<void>;
   onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
+  onOpenSearch?: () => void;
+  liveUpdatesConnected?: boolean;
 }
 
 export function MessagesMainArea({
@@ -50,6 +53,8 @@ export function MessagesMainArea({
   viewerIds,
   onDeleteMessage,
   onUpdateMessage,
+  onOpenSearch,
+  liveUpdatesConnected = true,
 }: MessagesMainAreaProps) {
   const { t } = useTranslation();
   const keyboardInset = useComposerViewportPadding(isMobile);
@@ -67,8 +72,12 @@ export function MessagesMainArea({
     );
   }
 
+  const channelType = (channel.type ?? "").toLowerCase();
+  const allowThreadReplies = channelType !== "direct";
+
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <MessagesReconnectBanner visible={!liveUpdatesConnected} />
       <MessagesHeader
         channel={channel}
         isChannelAdmin={isChannelAdmin}
@@ -76,6 +85,7 @@ export function MessagesMainArea({
         onShowChannelSettings={onShowChannelSettings}
         isMobile={isMobile}
         onBack={onBack}
+        onOpenSearch={onOpenSearch}
       />
 
       <MessagesList
@@ -88,6 +98,7 @@ export function MessagesMainArea({
         viewerIds={viewerIds}
         onDeleteMessage={onDeleteMessage}
         onUpdateMessage={onUpdateMessage}
+        allowThreadReplies={allowThreadReplies}
         channelMembers={channel?.channel_members ?? []}
       />
 

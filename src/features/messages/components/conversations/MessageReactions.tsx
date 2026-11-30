@@ -12,6 +12,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
 import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface Reaction {
   id: string;
@@ -46,6 +53,7 @@ export function MessageReactions({
   revealOnInteraction = false,
 }: MessageReactionsProps) {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const { user } = useAuth();
   const { toast } = useToast();
   const [reactions, setReactions] = useState<Reaction[]>([]);
@@ -190,7 +198,60 @@ export function MessageReactions({
   const addHiddenUntilInteract =
     revealOnInteraction && reactionEntries.length === 0;
 
-  return (
+  const reactionButton = (reaction: (typeof reactionEntries)[number]) => (
+    <Button
+      key={reaction.emoji}
+      variant={reaction.hasUserReacted ? "secondary" : "outline"}
+      size="sm"
+      className={`h-6 rounded-full px-2 text-xs ${
+        reaction.hasUserReacted
+          ? "border-primary/30 bg-primary/20 text-primary"
+          : "hover:bg-primary/10"
+      }`}
+      onClick={() => addReaction(reaction.emoji)}
+      disabled={loading}
+    >
+      <span className="mr-1">{reaction.emoji}</span>
+      <span>{reaction.count}</span>
+    </Button>
+  );
+
+  const addButton = (
+    <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={cn(
+            "h-6 rounded-full px-2 hover:bg-primary/10",
+            revealOnInteraction &&
+              "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [.group\\/message:active_&]:opacity-100",
+          )}
+          disabled={loading}
+          aria-label={t("messages.addEmoji")}
+        >
+          <Plus className="h-3 w-3" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-2" align="start">
+        <div className="grid grid-cols-5 gap-1">
+          {COMMON_EMOJIS.map((emoji) => (
+            <Button
+              key={emoji}
+              variant="ghost"
+              className="h-8 w-8 rounded-lg p-0 hover:bg-primary/10"
+              onClick={() => addReaction(emoji)}
+            >
+              {emoji}
+            </Button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+
+  const body = (
     <div
       className={cn(
         "flex flex-wrap items-center gap-1",
@@ -199,58 +260,32 @@ export function MessageReactions({
         className,
       )}
     >
-      {/* Existing reactions */}
-      {reactionEntries.map((reaction) => (
-        <Button
-          key={reaction.emoji}
-          variant={reaction.hasUserReacted ? "secondary" : "outline"}
-          size="sm"
-          className={`h-6 px-2 text-xs rounded-full ${
-            reaction.hasUserReacted
-              ? "bg-primary/20 text-primary border-primary/30"
-              : "hover:bg-primary/10"
-          }`}
-          onClick={() => addReaction(reaction.emoji)}
-          disabled={loading}
-        >
-          <span className="mr-1">{reaction.emoji}</span>
-          <span>{reaction.count}</span>
-        </Button>
-      ))}
-
-      {/* Add reaction button */}
-      <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "h-6 rounded-full px-2 hover:bg-primary/10",
-              revealOnInteraction &&
-                "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [.group\\/message:active_&]:opacity-100",
-            )}
-            disabled={loading}
-            aria-label={t("messages.addEmoji")}
-          >
-            <Plus className="h-3 w-3" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-2" align="start">
-          <div className="grid grid-cols-5 gap-1">
-            {COMMON_EMOJIS.map((emoji) => (
-              <Button
-                key={emoji}
-                variant="ghost"
-                className="h-8 w-8 p-0 rounded-lg hover:bg-primary/10"
-                onClick={() => addReaction(emoji)}
-              >
-                {emoji}
-              </Button>
-            ))}
-          </div>
-        </PopoverContent>
-      </Popover>
+      {reactionEntries.map((reaction) =>
+        !isMobile ? (
+          <Tooltip key={reaction.emoji}>
+            <TooltipTrigger asChild>{reactionButton(reaction)}</TooltipTrigger>
+            <TooltipContent side="top" className="text-xs">
+              {t("messages.reactionCountHint", { count: reaction.count })}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          reactionButton(reaction)
+        ),
+      )}
+      {!isMobile ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{addButton}</TooltipTrigger>
+          <TooltipContent side="top" className="text-xs">
+            {t("messages.addEmoji")}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        addButton
+      )}
     </div>
   );
+
+  if (isMobile) return body;
+
+  return <TooltipProvider delayDuration={200}>{body}</TooltipProvider>;
 }

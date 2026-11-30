@@ -8,7 +8,6 @@ import {
   type SetStateAction,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams } from "@/lib/router-adapter";
 
 import { useMessages } from "@/hooks/useMessages";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,8 +28,12 @@ import { useChannelActions } from "./useChannelActions";
 import { useMessageActions } from "./useMessageActions";
 import { useOpenChannelFromQuery } from "./useOpenChannelFromQuery";
 import { useMessageViewerIds } from "./messageViewerIds";
+import { useMessagesLiveUpdates } from "./useMessagesLiveUpdates";
+import {
+  useMessagesFilterRoute,
+  type MessagesFilterType,
+} from "./useMessagesFilterRoute";
 
-type FilterType = "all" | "unread" | "teams";
 type ProfileDetails = ReturnType<typeof useProfile>["profile"];
 
 interface MessagesViewModelState {
@@ -83,8 +86,8 @@ interface MessagesViewModelState {
   }) => Promise<void>;
   sidebarWidth: number;
   setSidebarWidth: Dispatch<SetStateAction<number>>;
-  activeFilter: FilterType;
-  setActiveFilter: (value: FilterType) => void;
+  activeFilter: MessagesFilterType;
+  setActiveFilter: (value: MessagesFilterType) => void;
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
   available: boolean;
@@ -92,6 +95,7 @@ interface MessagesViewModelState {
   canToggleAvailability: boolean;
   profile: ProfileDetails;
   viewerIds: string[];
+  liveUpdatesConnected: boolean;
 }
 
 export function useMessagesViewModel(): MessagesViewModelState {
@@ -111,6 +115,8 @@ export function useMessagesViewModel(): MessagesViewModelState {
     appendMessage,
     error: messagesError,
     clearError: clearMessagesError,
+    channelsRealtimeSubscribed,
+    messagesRealtimeSubscribed,
   } = useMessages();
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -118,9 +124,8 @@ export function useMessagesViewModel(): MessagesViewModelState {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { toast } = useToast();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const params = useParams<{ filter?: string }>();
+  const { activeFilter, navigateToFilter, locationSearch } =
+    useMessagesFilterRoute();
   const {
     deleteChannel: deleteChannelAction,
     updateLastRead: updateLastReadAction,
@@ -149,54 +154,7 @@ export function useMessagesViewModel(): MessagesViewModelState {
     return channels.find((channel) => channel.id === currentChannelId) ?? null;
   }, [channels, currentChannelId]);
 
-  const normalizeFilter = useCallback(
-    (value?: string | null): FilterType | null => {
-      if (!value) return null;
-      const normalized = value.toLowerCase();
-      switch (normalized) {
-        case "all":
-        case "unread":
-        case "teams":
-          return normalized as FilterType;
-        default:
-          return null;
-      }
-    },
-    [],
-  );
-
-  const routeFilter = useMemo(
-    () => normalizeFilter(params.filter),
-    [params.filter, normalizeFilter],
-  );
-
-  const queryFilter = useMemo(
-    () => normalizeFilter(new URLSearchParams(location.search).get("filter")),
-    [location.search, normalizeFilter],
-  );
-
-  const activeFilter = routeFilter ?? queryFilter ?? "all";
-
-  useOpenChannelFromQuery(location.search, channels, setCurrentChannelId);
-
-  useEffect(() => {
-    const basePath = "/app/messages";
-    const currentPath = location.pathname.replace(/\/+$/, "") || "/";
-
-    if (params.filter && !routeFilter) {
-      if (currentPath !== basePath) {
-        navigate(basePath, { replace: true });
-      }
-      return;
-    }
-
-    if (!params.filter && queryFilter && queryFilter !== "all") {
-      const target = `${basePath}/${queryFilter}`;
-      if (currentPath !== target) {
-        navigate(target, { replace: true });
-      }
-    }
-  }, [location.pathname, navigate, params.filter, routeFilter, queryFilter]);
+  useOpenChannelFromQuery(locationSearch, channels, setCurrentChannelId);
 
   useEffect(() => {
     if (currentChannelId && isMobile) {
@@ -428,16 +386,11 @@ export function useMessagesViewModel(): MessagesViewModelState {
     [deleteMessageAction, refetchMessages],
   );
 
-  const navigateToFilter = useCallback(
-    (value: FilterType): void => {
-      const basePath = "/app/messages";
-      const target = value === "all" ? basePath : `${basePath}/${value}`;
-      if (location.pathname !== target) {
-        navigate(target, { replace: true });
-      }
-    },
-    [location.pathname, navigate],
-  );
+  const liveUpdatesConnected = useMessagesLiveUpdates({
+    channelsRealtimeSubscribed,
+    messagesRealtimeSubscribed,
+    currentChannelId,
+  });
 
   return {
     isMobile,
@@ -487,6 +440,7 @@ export function useMessagesViewModel(): MessagesViewModelState {
     handleDeleteMessage,
     startDirectChat,
     startGroupChat,
+    liveUpdatesConnected,
   };
 }
 

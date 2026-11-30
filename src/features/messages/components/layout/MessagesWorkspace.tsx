@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link } from "@/lib/router-adapter";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MessagesViewModel } from "../../hooks/useMessagesViewModel";
 import { MessagesDesktopLayout } from "./MessagesDesktopLayout";
 import { MessagesMobileLayout } from "./MessagesMobileLayout";
 import { useCanSendMessages } from "@/features/messages/permissions/canSendMessages";
 import { useMessagesMobileChrome } from "@/features/messages/hooks/useMessagesMobileChrome";
+import { MessagesReconnectBanner } from "./MessagesReconnectBanner";
 
 type FilterType = "all" | "unread" | "teams";
 
@@ -39,8 +41,18 @@ export function MessagesWorkspace({ vm }: MessagesWorkspaceProps) {
     >
       {!mobileThreadOpen ? (
       <header className="shrink-0 border-b bg-background px-4 py-3 sm:px-5">
+        <MessagesReconnectBanner visible={!vm.liveUpdatesConnected} />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="mr-auto text-lg font-semibold">{t("common.messages")}</h1>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("messages.searchMessages")}
+            data-testid="messages-search-open"
+            onClick={() => vm.setShowMessageSearch(true)}
+          >
+            <Search className="h-4 w-4" />
+          </Button>
           {canSend ? (
             <Button
               size="sm"

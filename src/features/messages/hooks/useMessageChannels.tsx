@@ -96,7 +96,22 @@ export function useMessageChannels() {
     void fetchChannels(true);
   }, [fetchChannels]);
 
-  useRefreshWhileVisible(enabled && Boolean(userId), refreshChannels);
+  const { subscribed: channelsRealtimeSubscribed } = useRealtime({
+    channel: "message_channels_changes",
+    events: [
+      { event: "*", schema: "public", table: "message_channels" },
+      { event: "*", schema: "public", table: "channel_members" },
+    ],
+    enabled: enabled && Boolean(userId),
+    onPayload: () => {
+      retryCountRef.current = 0;
+      void fetchChannels(true);
+    },
+  });
+
+  useRefreshWhileVisible(enabled && Boolean(userId), refreshChannels, {
+    realtimeSubscribed: channelsRealtimeSubscribed,
+  });
 
   useEffect(() => {
     // Prevent running when not logged in
@@ -114,20 +129,6 @@ export function useMessageChannels() {
     // Only depend on userId and companyId, not fetchChannels to avoid infinite loops
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, userId, companyId]);
-
-  useRealtime({
-    channel: "message_channels_changes",
-    events: [
-      { event: "*", schema: "public", table: "message_channels" },
-      { event: "*", schema: "public", table: "channel_members" },
-    ],
-    enabled: enabled && Boolean(userId),
-    onPayload: () => {
-      // Reset retry count on realtime updates to allow fresh fetches
-      retryCountRef.current = 0;
-      void fetchChannels(true);
-    },
-  });
 
   const createChannel = useCallback(
     async (channelData: CreateChannelData) => {
@@ -247,6 +248,7 @@ export function useMessageChannels() {
     updateLastRead,
     refetchChannels: fetchChannels,
     deleteChannel,
+    channelsRealtimeSubscribed,
     error,
     clearError,
   };

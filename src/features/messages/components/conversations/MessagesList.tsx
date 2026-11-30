@@ -36,6 +36,7 @@ interface MessagesListProps {
   onDeleteMessage: (messageId: string) => Promise<void>;
   onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
   channelMembers?: Array<{ user_id: string; last_read_at: string | null }>;
+  allowThreadReplies?: boolean;
 }
 
 export function MessagesList({
@@ -44,8 +45,11 @@ export function MessagesList({
   loadingOlder = false,
   hasMoreOlder = false,
   onLoadOlder,
+  onThreadMessage,
   viewerIds,
   onDeleteMessage,
+  onUpdateMessage,
+  allowThreadReplies = false,
 }: MessagesListProps) {
   const { t, i18n } = useTranslation();
   const { can } = useCan();
@@ -148,7 +152,10 @@ export function MessagesList({
               locale={locale}
               translation={translations.get(message.id) ?? null}
               canModerateMessages={canModerateMessages}
+              allowThreadReplies={allowThreadReplies}
               onDeleteRequest={setMessagePendingDelete}
+              onThreadMessage={onThreadMessage}
+              onUpdateMessage={onUpdateMessage}
             />
           ))
         )}

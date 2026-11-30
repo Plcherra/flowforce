@@ -55,6 +55,8 @@ export function MessagesDesktopLayout({ vm, canSend }: MessagesDesktopLayoutProp
             viewerIds={vm.viewerIds}
             onDeleteMessage={vm.handleDeleteMessage}
             onUpdateMessage={vm.handleUpdateMessage}
+            onOpenSearch={() => vm.setShowMessageSearch(true)}
+            liveUpdatesConnected={vm.liveUpdatesConnected}
           />
         )}
       </section>
