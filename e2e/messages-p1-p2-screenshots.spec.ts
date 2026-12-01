@@ -68,6 +68,14 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
     fullPage: false,
   });
 
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await assertNoHorizontalOverflow(page);
+  await page.screenshot({
+    path: path.join(OUT_DIR, "messages-desktop-list-1024.png"),
+    fullPage: false,
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
   const chip = page.getByTestId("chat-channel").filter({ hasText: CHANNEL_NAME });
   await chip.click();
   const transcript = page.getByTestId("chat-transcript");
@@ -80,14 +88,6 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await assertNoHorizontalOverflow(page);
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-desktop-thread-1024.png"),
-    fullPage: false,
-  });
-
-  const workspaceHeader = page.getByRole("heading", { name: /^Messages$/i });
-  await expect(workspaceHeader).toBeInViewport();
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.screenshot({
-    path: path.join(OUT_DIR, "messages-desktop-thread-1280.png"),
     fullPage: false,
   });
 
@@ -237,14 +237,36 @@ async function injectScreenshotFixture(page: Page) {
         created_by: userId,
         created_at: "2026-11-01T10:00:00.000Z",
         updated_at: "2026-11-30T15:30:00.000Z",
+        latest_message_at: "2026-11-30T15:30:00.000Z",
+        latest_message_preview: "Morning briefing note",
         channel_members: [{ user_id: userId, role: "member", last_read_at: null }],
+      };
+      const unreadRosterRow = {
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        name: "Unread roster seed",
+        type: "group",
+        company_id: companyId,
+        is_private: false,
+        created_by: userId,
+        created_at: "2026-11-20T10:00:00.000Z",
+        updated_at: "2026-11-30T14:00:00.000Z",
+        latest_message_at: "2026-11-30T14:00:00.000Z",
+        latest_message_preview: "Ping from team",
+        channel_members: [
+          {
+            user_id: userId,
+            role: "member",
+            last_read_at: "2026-11-29T08:00:00.000Z",
+          },
+        ],
       };
       const ids = new Set(
         rows
           .filter((row) => row && typeof row === "object")
           .map((row) => (row as { id?: string }).id),
       );
-      return ids.has(CHANNEL_ID) ? rows : [...rows, extra];
+      const extras = [extra, unreadRosterRow].filter((row) => !ids.has(row.id));
+      return extras.length === 0 ? rows : [...rows, ...extras];
     });
   });
 

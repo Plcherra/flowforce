@@ -39,8 +39,8 @@ export default function Messages() {
 
   return (
     <ErrorBoundary fallbackRender={MessagesErrorFallback}>
-      <div className="w-full max-w-full overflow-x-hidden px-4 pb-4 md:px-6 md:pb-6">
-        <div className="flex h-[calc(100dvh-3rem-var(--bottom-nav-stack,5.85rem)-2rem)] min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-background md:h-[calc(100dvh-3rem-var(--bottom-nav-stack,5.85rem)-2.5rem)]">
+      <div className="messages-page-shell-outer w-full max-w-full overflow-x-hidden px-4 pb-4 md:px-6 md:pb-6">
+        <div className="messages-page-shell-card flex h-[calc(100dvh-3rem-var(--bottom-nav-stack,5.85rem)-2rem)] min-h-0 flex-col overflow-hidden bg-background max-md:rounded-none max-md:border-0 md:h-[calc(100dvh-3rem-var(--bottom-nav-stack,5.85rem)-2.5rem)] md:rounded-xl md:border md:border-border">
         <MessagesShell
           viewModel={viewModel}
           organizationId={organizationId}

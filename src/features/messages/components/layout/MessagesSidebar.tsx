@@ -97,7 +97,7 @@ export function MessagesSidebar({
       ) : null}
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-3 p-2">
+        <div className="space-y-3 px-4 py-2">
           {channels.length === 0 ? (
             <div className="px-2 py-10 text-center">
               <p className="mb-4 text-sm text-muted-foreground">
@@ -156,7 +156,7 @@ function ChatSection({
   const { t, i18n } = useTranslation();
   return (
     <section className="space-y-0.5">
-      <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {title}
       </p>
       {channels.length === 0 ? (
@@ -181,7 +181,7 @@ function ChatSection({
               data-testid="chat-channel"
               data-channel-name={label}
               className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "flex w-full min-w-0 items-center gap-2 rounded-lg py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 currentChannelId === channel.id
                   ? "bg-primary/10"
                   : "hover:bg-muted/80",
@@ -193,12 +193,15 @@ function ChatSection({
                 initials={direct ? label.trim().charAt(0).toUpperCase() : (channel.name ?? "G").charAt(0).toUpperCase()}
                 group={!direct}
               />
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <div className="min-w-0 flex-1">
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+                <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{label}</p>
                   <p className="truncate text-xs text-muted-foreground">{preview}</p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end justify-center gap-1 py-0.5">
+                <div
+                  className="flex w-[3.25rem] shrink-0 flex-col items-end justify-center gap-1 py-0.5"
+                  data-testid="chat-channel-meta"
+                >
                   {timeLabel ? (
                     <time
                       className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
@@ -206,7 +209,9 @@ function ChatSection({
                     >
                       {timeLabel}
                     </time>
-                  ) : null}
+                  ) : (
+                    <span className="h-[13px]" aria-hidden="true" />
+                  )}
                   {unread ? (
                     <span
                       className="h-2 w-2 shrink-0 rounded-full bg-primary"
@@ -214,7 +219,9 @@ function ChatSection({
                       aria-label={t("messages.unreadChat")}
                       title={t("messages.unreadChat")}
                     />
-                  ) : null}
+                  ) : (
+                    <span className="h-2 w-2 shrink-0" aria-hidden="true" />
+                  )}
                 </div>
               </div>
             </button>
