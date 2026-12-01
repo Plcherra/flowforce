@@ -227,10 +227,18 @@ export function useMessagesViewModel(): MessagesViewModelState {
       if (!currentChannelId) return;
       const sent = await sendMessageAction(currentChannelId, content, {
         attachments,
+        channelName: currentChannel?.name ?? undefined,
+        members: currentChannel?.channel_members,
       });
       appendMessage(sent);
     },
-    [appendMessage, currentChannelId, sendMessageAction],
+    [
+      appendMessage,
+      currentChannel?.channel_members,
+      currentChannel?.name,
+      currentChannelId,
+      sendMessageAction,
+    ],
   );
 
   const handleSendThreadReply = useCallback(

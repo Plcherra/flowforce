@@ -16,6 +16,7 @@ import {
   sortMessagesChronologically,
   type ListMessagesQueryOptions,
 } from "@/features/messages/api/listMessagesWindow";
+import { insertMessage } from "@/features/messages/api/messagesRepositoryInsert";
 import { logger } from "@/utils/logger";
 
 import {
@@ -213,113 +214,6 @@ async function listMessages(
     return normalized as Message[];
   }
   return sortMessagesChronologically(normalized as Message[]);
-}
-
-async function insertMessage(
-  channelId: string,
-  senderId: string,
-  content: string,
-  options: {
-    replyToId?: string;
-    attachments?: MessageAttachment[];
-    companyId?: string;
-    sourceLocale?: AppLanguage;
-  } = {},
-): Promise<Message> {
-  // Phase 5: Validate inputs with Zod schemas
-  const contentValidation = MessageContentSchema.safeParse(content);
-  if (!contentValidation.success) {
-    const error =
-      contentValidation.error.issues[0]?.message ?? "Invalid message content";
-    logger.error("[messagesRepository] Invalid message content", {
-      errors: contentValidation.error.issues,
-      tags: ["validation", "error"],
-    });
-    throw new Error(error);
-  }
-
-  const optionsValidation = InsertMessageOptionsSchema.safeParse(options);
-  if (!optionsValidation.success) {
-    const errors = optionsValidation.error.issues
-      .map((e) => `${e.path.join(".")}: ${e.message}`)
-      .join(", ");
-    logger.error("[messagesRepository] Invalid message options", {
-      errors: optionsValidation.error.issues,
-      tags: ["validation", "error"],
-    });
-    throw new Error(`Invalid message options: ${errors}`);
-  }
-
-  // Validate channelId and senderId format
-  if (!z.string().uuid().safeParse(channelId).success) {
-    throw new Error("Invalid channelId format");
-  }
-  if (!z.string().uuid().safeParse(senderId).success) {
-    throw new Error("Invalid senderId format");
-  }
-
-  await ensureChannelMembership(channelId, senderId);
-
-  const attachmentsPayload = (options.attachments ?? []).map((attachment) => ({
-    id:
-      attachment.id ??
-      (typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : undefined),
-    name: attachment.name,
-    path: attachment.path ?? null,
-    url: attachment.url ?? null,
-    type: attachment.type,
-    size: attachment.size ?? null,
-  }));
-
-  const messageType =
-    attachmentsPayload.length === 0
-      ? "text"
-      : attachmentsPayload.every((attachment) =>
-            attachment.type?.startsWith("image/"),
-          )
-        ? "image"
-        : "file";
-
-  const { data, error } = await supabase
-    .from("messages")
-    .insert({
-      channel_id: channelId,
-      sender_id: senderId,
-      content,
-      reply_to_id: options.replyToId ?? null,
-      attachments: attachmentsPayload,
-      message_type: messageType,
-    })
-    .select(
-      `
-      *,
-      senderprofile:profiles!messages_sender_id_fkey(first_name, last_name, avatar_url)
-    `,
-    )
-    .single();
-
-  if (error) throw error;
-  const parsed = RawMessageSchema.parse(data);
-  const normalized = {
-    ...parsed,
-    attachments: parsed.attachments ?? [],
-    reply_to_message: Array.isArray(parsed.reply_to_message)
-      ? (parsed.reply_to_message[0] ?? null)
-      : (parsed.reply_to_message ?? null),
-  };
-
-  if (options.companyId && options.sourceLocale && content.trim()) {
-    scheduleMessageTranslation({
-      companyId: options.companyId,
-      sourceId: normalized.id,
-      sourceLocale: options.sourceLocale,
-      content,
-    });
-  }
-
-  return normalized as Message;
 }
 
 async function updateMessage(

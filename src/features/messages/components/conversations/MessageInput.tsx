@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,11 +8,17 @@ import { ComposerAttachmentPreview } from "./ComposerAttachmentPreview";
 import type { MessageAttachment } from "@/types/messages";
 import { useToast } from "@/hooks/use-toast";
 import { useCanSendMessages } from "@/features/messages/permissions/canSendMessages";
+import { useAuth } from "@/hooks/useAuth";
+import { useIsMobile } from "@/hooks/use-mobile";
+import type { ChannelMemberRecord } from "@/features/messages/channelScope";
+import { MessageMentionPicker } from "@/features/messages/mentions/MessageMentionPicker";
+import { useMentionComposer } from "@/features/messages/mentions/useMentionComposer";
 import { logger } from "@/utils/logger";
 
 interface MessageInputProps {
   channelId: string;
   channelName: string;
+  channelMembers?: ChannelMemberRecord[];
   onSendMessage: (
     content: string,
     attachments: MessageAttachment[],
@@ -22,10 +28,13 @@ interface MessageInputProps {
 export function MessageInput({
   channelId,
   channelName,
+  channelMembers = [],
   onSendMessage,
 }: MessageInputProps) {
   const { t } = useTranslation();
   const canSend = useCanSendMessages();
+  const { user } = useAuth();
+  const isMobile = useIsMobile();
   const [messageInput, setMessageInput] = useState("");
   const [messageAttachments, setMessageAttachments] = useState<
     MessageAttachment[]
@@ -34,6 +43,21 @@ export function MessageInput({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { toast } = useToast();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const mentionComposer = useMentionComposer(
+    channelMembers,
+    user?.id,
+    t("messages.teamMember"),
+  );
+
+  const mentionState = useMemo(
+    () =>
+      mentionComposer.resolveMentionState(messageInput, mentionComposer.caretIndex),
+    [mentionComposer, messageInput],
+  );
+  const mentionStart =
+    "start" in mentionState && typeof mentionState.start === "number"
+      ? mentionState.start
+      : 0;
 
   const resizeTextarea = useCallback(() => {
     const el = textareaRef.current;
@@ -52,6 +76,25 @@ export function MessageInput({
       resizeTextarea();
     }
   }, [messageAttachments.length, resizeTextarea]);
+
+  const pickMention = useCallback(
+    (index: number) => {
+      const option = mentionState.options[index];
+      if (!option || !mentionState.open) return;
+      const next = mentionComposer.pickMention(
+        messageInput,
+        option,
+        mentionStart,
+        mentionComposer.caretIndex,
+      );
+      setMessageInput(next.nextContent);
+      requestAnimationFrame(() => {
+        textareaRef.current?.setSelectionRange(next.nextCaret, next.nextCaret);
+        mentionComposer.setCaretIndex(next.nextCaret);
+      });
+    },
+    [mentionComposer, mentionStart, mentionState, messageInput],
+  );
 
   const submitMessage = useCallback(async () => {
     const content = messageInput.trim();
@@ -88,12 +131,39 @@ export function MessageInput({
 
   const handleKeyDown = useCallback(
     async (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (mentionState.open && mentionState.options.length > 0) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          mentionComposer.setActiveIndex(
+            (mentionComposer.activeIndex + 1) % mentionState.options.length,
+          );
+          return;
+        }
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          mentionComposer.setActiveIndex(
+            (mentionComposer.activeIndex - 1 + mentionState.options.length) %
+              mentionState.options.length,
+          );
+          return;
+        }
+        if (event.key === "Enter" || event.key === "Tab") {
+          event.preventDefault();
+          pickMention(mentionComposer.activeIndex);
+          return;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          return;
+        }
+      }
+
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         await submitMessage();
       }
     },
-    [submitMessage],
+    [mentionComposer, mentionState, pickMention, submitMessage],
   );
 
   const submitDisabled =
@@ -130,25 +200,52 @@ export function MessageInput({
           onAttachmentsChange={setMessageAttachments}
           composerInline
         />
-        <Textarea
-          ref={textareaRef}
-          value={messageInput}
-          onChange={(event) => {
-            setMessageInput(event.target.value);
-            resizeTextarea();
-          }}
-          placeholder={
-            canSend
-              ? t("messages.messageChannel", { name: channelName })
-              : t("messages.sendingTurnedOff")
-          }
-          aria-label={t("messages.messageChannel", { name: channelName })}
-          aria-invalid={Boolean(errorMessage)}
-          className="min-h-[2.5rem] flex-1 resize-none py-2"
-          rows={1}
-          disabled={!canSend}
-          onKeyDown={handleKeyDown}
-        />
+        <div className="relative min-w-0 flex-1">
+          <MessageMentionPicker
+            open={mentionState.open}
+            options={mentionState.options}
+            activeIndex={mentionComposer.activeIndex}
+            onPick={(option) => {
+              const index = mentionState.options.findIndex(
+                (row) => row.userId === option.userId,
+              );
+              if (index >= 0) pickMention(index);
+            }}
+            onHover={mentionComposer.setActiveIndex}
+            isMobile={isMobile}
+          />
+          <Textarea
+            ref={textareaRef}
+            value={messageInput}
+            onChange={(event) => {
+              setMessageInput(event.target.value);
+              mentionComposer.setCaretIndex(event.target.selectionStart ?? 0);
+              mentionComposer.setActiveIndex(0);
+              resizeTextarea();
+            }}
+            onClick={(event) => {
+              mentionComposer.setCaretIndex(
+                event.currentTarget.selectionStart ?? 0,
+              );
+            }}
+            onKeyUp={(event) => {
+              mentionComposer.setCaretIndex(
+                event.currentTarget.selectionStart ?? 0,
+              );
+            }}
+            placeholder={
+              canSend
+                ? t("messages.messageChannel", { name: channelName })
+                : t("messages.sendingTurnedOff")
+            }
+            aria-label={t("messages.messageChannel", { name: channelName })}
+            aria-invalid={Boolean(errorMessage)}
+            className="min-h-[2.5rem] w-full resize-none py-2"
+            rows={1}
+            disabled={!canSend}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
         <Button
           type="submit"
           size="icon"

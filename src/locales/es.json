@@ -4812,7 +4812,10 @@
     "writeYourAnnouncementContentHere": "Escribe aquí el contenido del anuncio...",
     "youReTheFirstOneHere": "Eres el primero aquí.",
     "newMessageNotification": "Nuevo mensaje de {{name}}",
-    "unreadChat": "No leído"
+    "unreadChat": "No leído",
+    "mentionPickerLabel": "Mencionar a un compañero",
+    "mentionSomeone": "Mencionar a alguien",
+    "pushSentPhotoPreview": "Envió una foto"
   },
   "analytics": {
     "12FromLastMonth": "+12% respecto al mes pasado",

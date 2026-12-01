@@ -110,6 +110,7 @@ export function MessagesMainArea({
         <MessageInput
           channelId={channel.id}
           channelName={channel.name}
+          channelMembers={channel.channel_members ?? []}
           onSendMessage={onSendMessage}
         />
       </div>

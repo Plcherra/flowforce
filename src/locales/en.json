@@ -4812,7 +4812,10 @@
     "writeYourAnnouncementContentHere": "Write your announcement content here...",
     "youReTheFirstOneHere": "You're the first one here.",
     "newMessageNotification": "New message from {{name}}",
-    "unreadChat": "Unread"
+    "unreadChat": "Unread",
+    "mentionPickerLabel": "Mention a teammate",
+    "mentionSomeone": "Mention someone",
+    "pushSentPhotoPreview": "Sent a photo"
   },
   "analytics": {
     "12FromLastMonth": "+12% from last month",

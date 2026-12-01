@@ -1,7 +1,7 @@
--- Proposed only (not applied in messages P1/P2 PR).
+-- Implemented in migration 20261201143000_messages_push_fanout_and_mentions.sql
+-- (not applied on production until the owner runs supabase db push).
 -- Fan-out native push when a message is inserted and the recipient opted in.
 
--- Example shape: enqueue one row per recipient device token.
 -- create table public.message_push_outbox (
 --   id uuid primary key default gen_random_uuid(),
 --   message_id uuid not null references public.messages (id) on delete cascade,

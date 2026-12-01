@@ -144,12 +144,17 @@ const MessageAttachmentInputSchema = z.object({
   size: z.number().int().positive().nullable().optional(),
 });
 
+const MentionUserSchema = z.object({
+  user_id: z.string().uuid(),
+});
+
 const InsertMessageOptionsSchema = z.object({
   replyToId: z.string().uuid().optional(),
   attachments: z
     .array(MessageAttachmentInputSchema)
     .max(10, "Maximum 10 attachments allowed")
     .optional(),
+  mentions: z.array(MentionUserSchema).max(50).optional(),
 });
 
 

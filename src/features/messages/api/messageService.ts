@@ -11,6 +11,7 @@ export async function sendMessage(
     attachments?: MessageAttachment[];
     companyId?: string;
     sourceLocale?: AppLanguage;
+    mentions?: { user_id: string }[];
   } = {},
 ) {
   return messagesRepository.insertMessage(
