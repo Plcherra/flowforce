@@ -2,6 +2,7 @@ export interface ChannelMemberRecord {
   user_id: string;
   role?: string | null;
   last_read_at?: string | null;
+  notifications_muted?: boolean | null;
   first_name?: string | null;
   last_name?: string | null;
   avatar_url?: string | null;

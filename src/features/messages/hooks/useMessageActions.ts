@@ -11,6 +11,7 @@ import {
   updateMessage as updateMessageService,
 } from "@/features/messages/api/messageService";
 import { notifyMessageRecipients } from "@/features/messages/api/messageDelivery";
+import { flushMessagePushAfterSend } from "@/features/messages/api/flushMessagePush";
 import { mentionsPayloadFromContent } from "@/features/messages/mentions/messageMentions";
 import { logger } from "@/utils/logger";
 
@@ -70,6 +71,7 @@ export function useMessageActions() {
             tags: ["error", "messages"],
           });
         });
+        flushMessagePushAfterSend(sent.id);
         return sent;
       } catch (error) {
         toast({

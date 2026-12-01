@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +20,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import type { ChannelMemberRecord } from "@/features/messages/channelScope";
 import { MessageMentionPicker } from "@/features/messages/mentions/MessageMentionPicker";
 import { useMentionComposer } from "@/features/messages/mentions/useMentionComposer";
+import { measureTextareaCaretAnchor } from "@/features/messages/mentions/mentionCaretPosition";
 import { logger } from "@/utils/logger";
 
 interface MessageInputProps {
@@ -43,6 +51,10 @@ export function MessageInput({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { toast } = useToast();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [desktopMentionAnchor, setDesktopMentionAnchor] = useState<{
+    left: number;
+    bottom: number;
+  } | null>(null);
   const mentionComposer = useMentionComposer(
     channelMembers,
     user?.id,
@@ -70,6 +82,25 @@ export function MessageInput({
   useEffect(() => {
     resizeTextarea();
   }, [messageInput, resizeTextarea]);
+
+  useLayoutEffect(() => {
+    if (isMobile || !mentionState.open || !textareaRef.current) {
+      setDesktopMentionAnchor(null);
+      return;
+    }
+    setDesktopMentionAnchor(
+      measureTextareaCaretAnchor(
+        textareaRef.current,
+        mentionComposer.caretIndex,
+      ),
+    );
+  }, [
+    isMobile,
+    mentionComposer.caretIndex,
+    mentionState.open,
+    mentionState.options.length,
+    messageInput,
+  ]);
 
   useEffect(() => {
     if (messageAttachments.length === 0) {
@@ -213,6 +244,7 @@ export function MessageInput({
             }}
             onHover={mentionComposer.setActiveIndex}
             isMobile={isMobile}
+            desktopAnchor={desktopMentionAnchor}
           />
           <Textarea
             ref={textareaRef}

@@ -9,6 +9,7 @@ type MessageMentionPickerProps = {
   onPick: (member: MentionMemberOption) => void;
   onHover: (index: number) => void;
   isMobile: boolean;
+  desktopAnchor?: { left: number; bottom: number } | null;
 };
 
 export function MessageMentionPicker({
@@ -18,6 +19,7 @@ export function MessageMentionPicker({
   onPick,
   onHover,
   isMobile,
+  desktopAnchor,
 }: MessageMentionPickerProps) {
   const { t } = useTranslation();
 
@@ -71,10 +73,18 @@ export function MessageMentionPicker({
     );
   }
 
+  const anchorLeft = Math.max(0, desktopAnchor?.left ?? 0);
+  const anchorTop = desktopAnchor?.bottom ?? 0;
+
   return (
     <div
-      className="absolute bottom-full left-0 z-20 mb-1 w-64 overflow-hidden rounded-lg border bg-popover shadow-md max-md:hidden"
+      className="absolute z-20 w-64 max-w-[min(16rem,calc(100%-0.5rem))] overflow-hidden rounded-lg border bg-popover shadow-md max-md:hidden"
       data-testid="message-mention-picker-desktop"
+      style={{
+        left: anchorLeft,
+        top: anchorTop,
+        transform: "translateY(calc(-100% - 0.25rem))",
+      }}
     >
       {list}
     </div>

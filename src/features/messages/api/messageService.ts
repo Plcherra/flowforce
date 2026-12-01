@@ -35,6 +35,18 @@ export async function deleteMessage(messageId: string) {
   await messagesRepository.deleteMessage(messageId);
 }
 
+export async function setChannelNotificationsMuted(
+  channelId: string,
+  userId: string,
+  muted: boolean,
+) {
+  await messagesRepository.updateChannelNotificationsMuted(
+    channelId,
+    userId,
+    muted,
+  );
+}
+
 export async function searchMessages(
   query: string,
   userId: string,

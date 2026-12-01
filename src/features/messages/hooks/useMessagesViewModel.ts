@@ -26,6 +26,8 @@ import { logger } from "@/utils/logger";
 import { useAvailabilityStatus } from "./useAvailabilityStatus";
 import { useChannelActions } from "./useChannelActions";
 import { useMessageActions } from "./useMessageActions";
+import { setChannelNotificationsMuted } from "@/features/messages/api/messageService";
+import { supabase } from "@/integrations/supabase/client";
 import { useOpenChannelFromQuery } from "./useOpenChannelFromQuery";
 import { useMessageViewerIds } from "./messageViewerIds";
 import { useMessagesLiveUpdates } from "./useMessagesLiveUpdates";
@@ -74,6 +76,9 @@ interface MessagesViewModelState {
   handleChannelUpdated: () => Promise<void>;
   handleUpdateMessage: (messageId: string, content: string) => Promise<void>;
   handleDeleteMessage: (messageId: string) => Promise<void>;
+  handleToggleNotificationsMute: () => Promise<void>;
+  notificationsMuted: boolean;
+  muteUpdating: boolean;
   startDirectChat: (user: {
     id: string;
     first_name?: string | null;
@@ -394,6 +399,78 @@ export function useMessagesViewModel(): MessagesViewModelState {
     [deleteMessageAction, refetchMessages],
   );
 
+  const [muteUpdating, setMuteUpdating] = useState(false);
+
+  const [notificationsMuted, setNotificationsMuted] = useState(false);
+
+  useEffect(() => {
+    const userId = profile?.id;
+    if (!userId || !currentChannelId) {
+      setNotificationsMuted(false);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("channel_members")
+        .select("notifications_muted")
+        .eq("channel_id", currentChannelId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        setNotificationsMuted(false);
+        return;
+      }
+      setNotificationsMuted(Boolean(data?.notifications_muted));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentChannelId, profile?.id]);
+
+  const handleToggleNotificationsMute = useCallback(async () => {
+    const userId = profile?.id;
+    if (!userId || !currentChannelId) return;
+    const nextMuted = !notificationsMuted;
+    setMuteUpdating(true);
+    try {
+      await setChannelNotificationsMuted(
+        currentChannelId,
+        userId,
+        nextMuted,
+      );
+      setNotificationsMuted(nextMuted);
+      await refetchChannels();
+      toast({
+        title: nextMuted
+          ? t("messages.chatNotificationsMutedTitle")
+          : t("messages.chatNotificationsUnmutedTitle"),
+        description: nextMuted
+          ? t("messages.chatNotificationsMutedBody")
+          : t("messages.chatNotificationsUnmutedBody"),
+      });
+    } catch (error) {
+      toast({
+        title: t("messages.unableToUpdateChatNotifications"),
+        description:
+          error instanceof Error
+            ? error.message
+            : t("messages.pleaseTryAgainShortly"),
+        variant: "destructive",
+      });
+    } finally {
+      setMuteUpdating(false);
+    }
+  }, [
+    currentChannelId,
+    notificationsMuted,
+    profile?.id,
+    refetchChannels,
+    t,
+    toast,
+  ]);
+
   const liveUpdatesConnected = useMessagesLiveUpdates({
     channelsRealtimeSubscribed,
     messagesRealtimeSubscribed,
@@ -449,6 +526,9 @@ export function useMessagesViewModel(): MessagesViewModelState {
     startDirectChat,
     startGroupChat,
     liveUpdatesConnected,
+    handleToggleNotificationsMute,
+    notificationsMuted,
+    muteUpdating,
   };
 }
 

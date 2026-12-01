@@ -1,7 +1,15 @@
 import { useTranslation } from "react-i18next";
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MoreVertical, Search, Settings, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Bell,
+  BellOff,
+  MoreVertical,
+  Search,
+  Settings,
+  Users,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +25,9 @@ interface MessagesHeaderProps {
   isChannelAdmin: boolean;
   onShowChannelMembers: () => void;
   onShowChannelSettings: () => void;
+  notificationsMuted: boolean;
+  onToggleNotificationsMute: () => void;
+  muteUpdating?: boolean;
   isMobile?: boolean;
   onBack?: () => void;
   onOpenSearch?: () => void;
@@ -27,6 +38,9 @@ export function MessagesHeader({
   isChannelAdmin,
   onShowChannelMembers,
   onShowChannelSettings,
+  notificationsMuted,
+  onToggleNotificationsMute,
+  muteUpdating = false,
   isMobile = false,
   onBack,
   onOpenSearch,
@@ -82,8 +96,7 @@ export function MessagesHeader({
               <Search className="h-4 w-4" />
             </Button>
           ) : null}
-        {!isDirect && (
-          <>
+          {!isDirect ? (
             <Button
               size="sm"
               variant="ghost"
@@ -92,22 +105,41 @@ export function MessagesHeader({
             >
               <Users className="h-4 w-4" />
             </Button>
-            {isChannelAdmin && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="ghost" aria-label={t("messages.groupOptions")}>
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={onShowChannelSettings}>
-                    <Settings className="mr-2 h-4 w-4" />
-                    {t("messages.groupSettings")} </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </>
-        )}
+          ) : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t("messages.chatOptions")}
+                data-testid="messages-chat-options"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                disabled={muteUpdating}
+                onClick={onToggleNotificationsMute}
+                data-testid="messages-toggle-chat-mute"
+              >
+                {notificationsMuted ? (
+                  <Bell className="mr-2 h-4 w-4" />
+                ) : (
+                  <BellOff className="mr-2 h-4 w-4" />
+                )}
+                {notificationsMuted
+                  ? t("messages.unmuteChatNotifications")
+                  : t("messages.muteChatNotifications")}
+              </DropdownMenuItem>
+              {!isDirect && isChannelAdmin ? (
+                <DropdownMenuItem onClick={onShowChannelSettings}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  {t("messages.groupSettings")}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </div>

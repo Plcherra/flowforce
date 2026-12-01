@@ -10,6 +10,7 @@ const ChannelMemberSchema = z.object({
   user_id: z.string(),
   role: z.string().default("member"),
   last_read_at: z.string().nullable().optional(),
+  notifications_muted: z.boolean().optional(),
 });
 
 const DepartmentSchema = z.object({

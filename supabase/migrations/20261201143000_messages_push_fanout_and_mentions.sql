@@ -22,13 +22,15 @@ create table if not exists public.message_push_outbox (
   created_at timestamptz not null default now(),
   delivered_at timestamptz,
   attempt_count integer not null default 0,
+  dispatch_status text not null default 'pending',
   last_error text,
   unique (message_id, device_id)
 );
 
+drop index if exists public.message_push_outbox_pending_idx;
 create index if not exists message_push_outbox_pending_idx
   on public.message_push_outbox (created_at)
-  where delivered_at is null;
+  where delivered_at is null and dispatch_status = 'pending';
 
 alter table public.message_push_outbox enable row level security;
 
@@ -130,7 +132,7 @@ create or replace function public.enqueue_message_push_fanout()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_channel record;
@@ -267,3 +269,27 @@ create trigger enqueue_message_push_fanout
 after insert on public.messages
 for each row
 execute function public.enqueue_message_push_fanout();
+
+alter table public.message_push_outbox
+  drop constraint if exists message_push_outbox_dispatch_status_check;
+alter table public.message_push_outbox
+  add constraint message_push_outbox_dispatch_status_check
+  check (dispatch_status in ('pending', 'processing', 'sent', 'failed')) not valid;
+
+do $$
+begin
+  alter table public.message_push_outbox validate constraint message_push_outbox_dispatch_status_check;
+exception when others then null;
+end
+$$;
+
+revoke all on function public.message_mentions_user(jsonb, uuid) from public, anon, authenticated;
+revoke all on function public.message_push_preview(text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.mobile_push_in_quiet_hours(boolean, time, time, text) from public, anon, authenticated;
+revoke all on function public.enqueue_message_push_fanout() from public, anon, authenticated;
+
+grant execute on function public.message_mentions_user(jsonb, uuid) to service_role;
+grant execute on function public.message_push_preview(text, text, jsonb) to service_role;
+grant execute on function public.mobile_push_in_quiet_hours(boolean, time, time, text) to service_role;
+grant execute on function public.enqueue_message_push_fanout() to service_role;
+

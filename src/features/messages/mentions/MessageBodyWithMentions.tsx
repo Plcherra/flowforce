@@ -4,9 +4,11 @@ import { cn } from "@/lib/utils";
 export function MessageBodyWithMentions({
   content,
   className,
+  isOwnBubble = false,
 }: {
   content: string;
   className?: string;
+  isOwnBubble?: boolean;
 }) {
   const segments = parseMentionSegments(content);
 
@@ -19,7 +21,12 @@ export function MessageBodyWithMentions({
         return (
           <span
             key={`mention-${segment.userId}-${index}`}
-            className="rounded bg-primary/15 px-0.5 font-medium text-primary"
+            className={cn(
+              "rounded px-0.5 font-medium",
+              isOwnBubble
+                ? "bg-primary-foreground/20 text-primary-foreground underline decoration-primary-foreground/70"
+                : "bg-primary/15 text-primary",
+            )}
             data-mention-user-id={segment.userId}
             data-testid="message-mention"
           >

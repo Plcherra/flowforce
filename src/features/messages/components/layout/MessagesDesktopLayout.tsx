@@ -57,6 +57,9 @@ export function MessagesDesktopLayout({ vm, canSend }: MessagesDesktopLayoutProp
             onUpdateMessage={vm.handleUpdateMessage}
             onOpenSearch={() => vm.setShowMessageSearch(true)}
             liveUpdatesConnected={vm.liveUpdatesConnected}
+            notificationsMuted={vm.notificationsMuted}
+            onToggleNotificationsMute={vm.handleToggleNotificationsMute}
+            muteUpdating={vm.muteUpdating}
           />
         )}
       </section>

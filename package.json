@@ -193,6 +193,7 @@
     "dompurify": "^3.4.17",
     "embla-carousel-react": "^8.3.0",
     "framer-motion": "^12.18.1",
+    "google-auth-library": "^9.15.1",
     "i18next": "^25.2.1",
     "i18next-browser-languagedetector": "^8.2.0",
     "input-otp": "^1.2.4",

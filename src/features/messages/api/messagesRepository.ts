@@ -348,6 +348,20 @@ async function updateMemberRole(memberId: string, newRole: string) {
   if (error) throw error;
 }
 
+async function updateChannelNotificationsMuted(
+  channelId: string,
+  userId: string,
+  muted: boolean,
+) {
+  await ensureChannelMembership(channelId, userId);
+  const { error } = await supabase
+    .from("channel_members")
+    .update({ notifications_muted: muted })
+    .eq("channel_id", channelId)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
 async function removeMember(memberId: string) {
   const { error } = await supabase
     .from("channel_members")
@@ -417,6 +431,7 @@ export const messagesRepository = {
   listChannelMembers,
   updateMemberRole,
   removeMember,
+  updateChannelNotificationsMuted,
   deleteMessage,
   deleteChannel,
 };

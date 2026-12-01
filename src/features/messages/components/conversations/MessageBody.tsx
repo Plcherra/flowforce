@@ -8,10 +8,12 @@ export function MessageBody({
   content,
   translation,
   className = "mt-1 text-sm text-foreground",
+  isOwnBubble = false,
 }: {
   content: string;
   translation: MessageTranslation | null;
   className?: string;
+  isOwnBubble?: boolean;
 }) {
   const renderedContent = translation?.content ?? content;
   const mentionPattern = new RegExp(MENTION_TOKEN_PATTERN.source, "i");
@@ -19,7 +21,11 @@ export function MessageBody({
 
   if (hasMentionTokens) {
     return (
-      <MessageBodyWithMentions content={renderedContent} className={className} />
+      <MessageBodyWithMentions
+        content={renderedContent}
+        className={className}
+        isOwnBubble={isOwnBubble}
+      />
     );
   }
 

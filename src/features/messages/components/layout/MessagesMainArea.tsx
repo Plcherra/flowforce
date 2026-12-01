@@ -34,6 +34,9 @@ interface MessagesMainAreaProps {
   onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
   onOpenSearch?: () => void;
   liveUpdatesConnected?: boolean;
+  notificationsMuted?: boolean;
+  onToggleNotificationsMute?: () => void;
+  muteUpdating?: boolean;
 }
 
 export function MessagesMainArea({
@@ -55,6 +58,9 @@ export function MessagesMainArea({
   onUpdateMessage,
   onOpenSearch,
   liveUpdatesConnected = true,
+  notificationsMuted = false,
+  onToggleNotificationsMute,
+  muteUpdating = false,
 }: MessagesMainAreaProps) {
   const { t } = useTranslation();
   const keyboardInset = useComposerViewportPadding(isMobile);
@@ -83,6 +89,9 @@ export function MessagesMainArea({
         isChannelAdmin={isChannelAdmin}
         onShowChannelMembers={onShowChannelMembers}
         onShowChannelSettings={onShowChannelSettings}
+        notificationsMuted={notificationsMuted}
+        onToggleNotificationsMute={onToggleNotificationsMute ?? (() => undefined)}
+        muteUpdating={muteUpdating}
         isMobile={isMobile}
         onBack={onBack}
         onOpenSearch={onOpenSearch}

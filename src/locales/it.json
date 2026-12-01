@@ -4815,7 +4815,15 @@
     "unreadChat": "Non letto",
     "mentionPickerLabel": "Menziona un collega",
     "mentionSomeone": "Menziona qualcuno",
-    "pushSentPhotoPreview": "Ha inviato una foto"
+    "pushSentPhotoPreview": "Ha inviato una foto",
+    "chatOptions": "Chat options",
+    "muteChatNotifications": "Mute notifications",
+    "unmuteChatNotifications": "Unmute notifications",
+    "chatNotificationsMutedTitle": "Chat muted",
+    "chatNotificationsMutedBody": "Routine message pushes are muted in this chat. Mentions still notify you.",
+    "chatNotificationsUnmutedTitle": "Chat unmuted",
+    "chatNotificationsUnmutedBody": "Routine message pushes are on again for this chat.",
+    "unableToUpdateChatNotifications": "Unable to update chat notifications"
   },
   "analytics": {
     "12FromLastMonth": "+12% rispetto al mese scorso",
