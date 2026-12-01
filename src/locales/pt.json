@@ -4694,6 +4694,8 @@
     "filterUnread": "Não lidos",
     "filterGroups": "Grupos",
     "chatFilters": "Filtros de chat",
+    "chatDayToday": "Hoje",
+    "chatDayYesterday": "Ontem",
     "directSection": "Mensagens diretas",
     "channelsSection": "Canais",
     "newChatsUnlockAutomaticallyAsColleaguesJoinTheWorkspace": "Novos chats são liberados automaticamente quando os colegas entram no espaço de trabalho.",

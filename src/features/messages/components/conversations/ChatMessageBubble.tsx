@@ -16,7 +16,7 @@ import {
   normalizeMessageAttachments,
   senderDisplayName,
 } from "@/features/messages/threadReplies";
-import { formatChatTime } from "@/features/messages/chatTime";
+import { formatChatBubbleTime } from "@/features/messages/chatTime";
 import type { Message, ThreadMessage } from "@/types/messages";
 import type { MessageTranslation } from "@/features/messages/messageContent";
 import { cn } from "@/lib/utils";
@@ -61,7 +61,7 @@ export function ChatMessageBubble({
     displayName.charAt(0).toUpperCase() ||
     "U";
   const { mine } = layout;
-  const timestamp = formatChatTime(message.created_at, locale);
+  const timestamp = formatChatBubbleTime(message.created_at, locale);
   const attachments = normalizeMessageAttachments(message.attachments);
   const canDelete = mine || canModerateMessages;
   const canEdit = mine && Boolean(onUpdateMessage);

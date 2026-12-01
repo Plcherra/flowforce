@@ -19,7 +19,7 @@ import {
   chatIsUnread,
   directChatTitle,
 } from "@/features/messages/channelScope";
-import { formatChatTime } from "@/features/messages/chatTime";
+import { formatChatRosterTime } from "@/features/messages/chatTime";
 
 interface MessagesSidebarProps {
   channels: MessageChannel[];
@@ -172,7 +172,10 @@ function ChatSection({
             channel.latest_message_preview?.trim() ||
             t("messages.noMessagesYet");
           const timeLabel = channel.latest_message_at
-            ? formatChatTime(channel.latest_message_at, i18n.resolvedLanguage || i18n.language)
+            ? formatChatRosterTime(
+                channel.latest_message_at,
+                i18n.resolvedLanguage || i18n.language,
+              )
             : null;
           return (
             <button

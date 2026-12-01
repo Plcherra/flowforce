@@ -360,7 +360,7 @@ async function injectScreenshotFixture(page: Page) {
         channel_id: CHANNEL_ID,
         sender_id: userId,
         content: "Earlier shift handoff complete.",
-        created_at: "2026-11-30T14:00:00.000Z",
+        created_at: "2026-11-29T14:00:00.000Z",
         updated_at: "2026-11-30T14:00:00.000Z",
         attachments: [],
         senderprofile: viewerProfile,
