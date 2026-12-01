@@ -219,6 +219,22 @@ export function MessageInput({
           </p>
         </div>
       ) : null}
+      {isMobile ? (
+        <MessageMentionPicker
+          open={mentionState.open}
+          options={mentionState.options}
+          activeIndex={mentionComposer.activeIndex}
+          onPick={(option) => {
+            const index = mentionState.options.findIndex(
+              (row) => row.userId === option.userId,
+            );
+            if (index >= 0) pickMention(index);
+          }}
+          onHover={mentionComposer.setActiveIndex}
+          isMobile
+          desktopAnchor={null}
+        />
+      ) : null}
       <form
         onSubmit={handleFormSubmit}
         className="flex items-end gap-1"
@@ -232,20 +248,22 @@ export function MessageInput({
           composerInline
         />
         <div className="relative min-w-0 flex-1">
-          <MessageMentionPicker
-            open={mentionState.open}
-            options={mentionState.options}
-            activeIndex={mentionComposer.activeIndex}
-            onPick={(option) => {
-              const index = mentionState.options.findIndex(
-                (row) => row.userId === option.userId,
-              );
-              if (index >= 0) pickMention(index);
-            }}
-            onHover={mentionComposer.setActiveIndex}
-            isMobile={isMobile}
-            desktopAnchor={desktopMentionAnchor}
-          />
+          {!isMobile ? (
+            <MessageMentionPicker
+              open={mentionState.open}
+              options={mentionState.options}
+              activeIndex={mentionComposer.activeIndex}
+              onPick={(option) => {
+                const index = mentionState.options.findIndex(
+                  (row) => row.userId === option.userId,
+                );
+                if (index >= 0) pickMention(index);
+              }}
+              onHover={mentionComposer.setActiveIndex}
+              isMobile={false}
+              desktopAnchor={desktopMentionAnchor}
+            />
+          ) : null}
           <Textarea
             ref={textareaRef}
             value={messageInput}

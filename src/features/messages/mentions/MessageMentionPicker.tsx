@@ -60,14 +60,16 @@ export function MessageMentionPicker({
   if (isMobile) {
     return (
       <div
-        className="fixed inset-x-0 bottom-0 z-50 border-t bg-background shadow-lg md:hidden"
+        className="mb-2 max-h-[40dvh] overflow-hidden rounded-lg border border-border bg-background shadow-sm md:hidden"
         data-testid="message-mention-picker-mobile"
       >
-        <div className="px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="px-3 pb-2 pt-2">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t("messages.mentionSomeone")}
           </p>
-          {list}
+          <div className="max-h-[min(32dvh,40%)] overflow-y-auto overscroll-contain">
+            {list}
+          </div>
         </div>
       </div>
     );

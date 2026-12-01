@@ -92,7 +92,7 @@ export function applyMentionSelection(
   const before = content.slice(0, start);
   const after = content.slice(caretIndex);
   const token = buildMentionToken(member.userId, member.label);
-  const spacer = after.startsWith(" ") || after.length === 0 ? "" : " ";
+  const spacer = after.startsWith(" ") ? "" : " ";
   const nextContent = `${before}${token}${spacer}${after}`;
   const nextCaret = before.length + token.length + spacer.length;
   return { nextContent, nextCaret };
