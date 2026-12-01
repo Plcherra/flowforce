@@ -125,13 +125,6 @@ export function useChannelMessages(channelId: string | null) {
     }
   }, [channelId, hasMoreOlder, loadingOlder, messages, user?.id]);
 
-  const refreshMessages = useCallback(() => {
-    if (!channelId) return;
-    void fetchLatestWindow(channelId, true);
-  }, [channelId, fetchLatestWindow]);
-
-  useRefreshWhileVisible(Boolean(channelId && user?.id), refreshMessages);
-
   const appendMessage = useCallback(
     (message: Message) => {
       setMessages((prev) => {
@@ -143,22 +136,15 @@ export function useChannelMessages(channelId: string | null) {
     [syncNewestRef],
   );
 
-  useEffect(() => {
-    if (!channelId || !user?.id) {
-      loadGenerationRef.current += 1;
-      setLoading(false);
-      setMessages([]);
-      setError(null);
-      newestTimestampRef.current = null;
-      setHasMoreOlder(false);
-      return;
-    }
+  const appendMessageRef = useRef(appendMessage);
+  appendMessageRef.current = appendMessage;
 
-    newestTimestampRef.current = null;
-    void fetchLatestWindow(channelId, false);
-  }, [channelId, fetchLatestWindow, user?.id]);
+  const refreshMessages = useCallback(() => {
+    if (!channelId) return;
+    void fetchLatestWindow(channelId, true);
+  }, [channelId, fetchLatestWindow]);
 
-  useRealtime({
+  const { subscribed: messagesRealtimeSubscribed } = useRealtime({
     channel: channelId ? `messages:${channelId}` : "messages",
     events: channelId
       ? [
@@ -178,7 +164,7 @@ export function useChannelMessages(channelId: string | null) {
       void loadInsertedMessage(inserted.id)
         .then((message) => {
           if (!message) return;
-          appendMessage(message);
+          appendMessageRef.current(message);
         })
         .catch((loadError) => {
           logger.error("Failed to load realtime message", {
@@ -189,6 +175,25 @@ export function useChannelMessages(channelId: string | null) {
         });
     },
   });
+
+  useRefreshWhileVisible(Boolean(channelId && user?.id), refreshMessages, {
+    realtimeSubscribed: messagesRealtimeSubscribed,
+  });
+
+  useEffect(() => {
+    if (!channelId || !user?.id) {
+      loadGenerationRef.current += 1;
+      setLoading(false);
+      setMessages([]);
+      setError(null);
+      newestTimestampRef.current = null;
+      setHasMoreOlder(false);
+      return;
+    }
+
+    newestTimestampRef.current = null;
+    void fetchLatestWindow(channelId, false);
+  }, [channelId, fetchLatestWindow, user?.id]);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -203,6 +208,7 @@ export function useChannelMessages(channelId: string | null) {
     },
     appendMessage,
     loadOlderMessages,
+    messagesRealtimeSubscribed,
     error,
     clearError,
   };

@@ -15,6 +15,10 @@ import {
   resolveProfileCompanyId,
 } from "@/lib/storagePaths";
 import { openSignedStorageUrl } from "@/lib/signedStorageUrls";
+import {
+  attachmentExceedsLimit,
+  MESSAGE_ATTACHMENT_MAX_BYTES,
+} from "@/features/messages/messageAttachmentLimits";
 
 const MESSAGE_ATTACHMENTS_BUCKET = "message-attachments";
 
@@ -69,6 +73,14 @@ export function MessageAttachments({
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
+        if (attachmentExceedsLimit(file.size)) {
+          toast({
+            title: t("messages.attachmentTooLarge"),
+            description: t("messages.attachmentMaxSizeHint"),
+            variant: "destructive",
+          });
+          continue;
+        }
         const fileName = buildCompanyStoragePath(
           companyId,
           `messages/${messageId}`,
@@ -84,12 +96,16 @@ export function MessageAttachments({
 
         if (error) throw error;
 
+        const localPreviewUrl = file.type.startsWith("image/")
+          ? URL.createObjectURL(file)
+          : undefined;
         newAttachments.push({
           id: crypto.randomUUID(),
           name: file.name,
           size: file.size,
           type: file.type,
           path: data.path,
+          localPreviewUrl,
         });
 
         setUploadProgress(((i + 1) / files.length) * 100);

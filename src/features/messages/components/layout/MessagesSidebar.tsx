@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Users, MessageSquare } from "lucide-react";
+import { Plus, MessageSquare, Users } from "lucide-react";
+import { ChatListAvatar } from "@/features/messages/components/chatListAvatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +19,7 @@ import {
   chatIsUnread,
   directChatTitle,
 } from "@/features/messages/channelScope";
-import { formatChatTime } from "@/features/messages/chatTime";
+import { formatChatRosterTime } from "@/features/messages/chatTime";
 
 interface MessagesSidebarProps {
   channels: MessageChannel[];
@@ -96,7 +97,7 @@ export function MessagesSidebar({
       ) : null}
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-3 p-2">
+        <div className="space-y-3 px-4 py-2">
           {channels.length === 0 ? (
             <div className="px-2 py-10 text-center">
               <p className="mb-4 text-sm text-muted-foreground">
@@ -155,7 +156,7 @@ function ChatSection({
   const { t, i18n } = useTranslation();
   return (
     <section className="space-y-0.5">
-      <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {title}
       </p>
       {channels.length === 0 ? (
@@ -171,7 +172,10 @@ function ChatSection({
             channel.latest_message_preview?.trim() ||
             t("messages.noMessagesYet");
           const timeLabel = channel.latest_message_at
-            ? formatChatTime(channel.latest_message_at, i18n.resolvedLanguage || i18n.language)
+            ? formatChatRosterTime(
+                channel.latest_message_at,
+                i18n.resolvedLanguage || i18n.language,
+              )
             : null;
           return (
             <button
@@ -180,7 +184,7 @@ function ChatSection({
               data-testid="chat-channel"
               data-channel-name={label}
               className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "flex w-full min-w-0 items-center gap-2 rounded-lg py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 currentChannelId === channel.id
                   ? "bg-primary/10"
                   : "hover:bg-muted/80",
@@ -188,49 +192,45 @@ function ChatSection({
               onClick={() => onChannelSelect(channel.id)}
               aria-pressed={currentChannelId === channel.id}
             >
-              <ChannelRowAvatar direct={direct} label={label} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {label}
-                  </span>
+              <ChatListAvatar
+                initials={direct ? label.trim().charAt(0).toUpperCase() : (channel.name ?? "G").charAt(0).toUpperCase()}
+                group={!direct}
+              />
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{label}</p>
+                  <p className="truncate text-xs text-muted-foreground">{preview}</p>
+                </div>
+                <div
+                  className="flex w-[3.25rem] shrink-0 flex-col items-end justify-center gap-1 py-0.5"
+                  data-testid="chat-channel-meta"
+                >
                   {timeLabel ? (
                     <time
-                      className="shrink-0 text-[11px] text-muted-foreground"
+                      className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
                       dateTime={channel.latest_message_at ?? undefined}
                     >
                       {timeLabel}
                     </time>
-                  ) : null}
+                  ) : (
+                    <span className="h-[13px]" aria-hidden="true" />
+                  )}
+                  {unread ? (
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full bg-primary"
+                      data-testid="chat-channel-unread-dot"
+                      aria-label={t("messages.unreadChat")}
+                      title={t("messages.unreadChat")}
+                    />
+                  ) : (
+                    <span className="h-2 w-2 shrink-0" aria-hidden="true" />
+                  )}
                 </div>
-                <p className="truncate text-xs text-muted-foreground">{preview}</p>
               </div>
-              {unread ? (
-                <span
-                  className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground"
-                  aria-label={t("messages.unreadChat")}
-                >
-                  {t("messages.unreadChat")}
-                </span>
-              ) : null}
             </button>
           );
         })
       )}
     </section>
-  );
-}
-
-function ChannelRowAvatar({ direct, label }: { direct: boolean; label: string }) {
-  return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-      {direct ? (
-        <span className="text-xs font-semibold text-foreground">
-          {label.trim().charAt(0).toUpperCase()}
-        </span>
-      ) : (
-        <Users className="h-3.5 w-3.5" />
-      )}
-    </div>
   );
 }

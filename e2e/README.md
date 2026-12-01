@@ -36,7 +36,9 @@ Local runs need these variables in the environment (or in `.env.local`, which Ne
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `TEST_USER_EMAIL`
 - `TEST_USER_PASSWORD`
-- `TEST_RECIPIENT_EMAIL` and `TEST_RECIPIENT_PASSWORD` for the two-user message test
+- `TEST_RECIPIENT_EMAIL` and `TEST_RECIPIENT_PASSWORD` for the two-user message test (`e2e/direct-message.spec.ts`)
+
+Release Gates expect the two-user DM env vars when `e2e/direct-message.spec.ts` is not skipped. The seed that provisions the primary test owner should also create **Relay Tester** (or set `TEST_RECIPIENT_NAME`) with the paired password.
 
 The message test signs in as both users through the app. It does not use a service role key. The local seed script creates the second user and prints those variables. `TEST_USER_NAME` defaults to `Playwright Owner` and `TEST_RECIPIENT_NAME` defaults to `Relay Tester`.
 

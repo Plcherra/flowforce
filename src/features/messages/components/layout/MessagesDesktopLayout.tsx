@@ -15,7 +15,7 @@ export function MessagesDesktopLayout({ vm, canSend }: MessagesDesktopLayoutProp
   const canManage = can("messages.manage");
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(240px,300px)_minmax(0,1fr)]">
+    <div className="grid h-full min-h-0 max-w-full grid-cols-[minmax(240px,300px)_minmax(0,1fr)] overflow-x-hidden">
       <aside className="min-h-0 border-r bg-background">
         <MessagesSidebar
           channels={vm.filteredChannels}
@@ -55,6 +55,8 @@ export function MessagesDesktopLayout({ vm, canSend }: MessagesDesktopLayoutProp
             viewerIds={vm.viewerIds}
             onDeleteMessage={vm.handleDeleteMessage}
             onUpdateMessage={vm.handleUpdateMessage}
+            onOpenSearch={() => vm.setShowMessageSearch(true)}
+            liveUpdatesConnected={vm.liveUpdatesConnected}
           />
         )}
       </section>

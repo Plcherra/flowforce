@@ -24,6 +24,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { buildMessageLayoutMeta } from "./messageThreadLayout";
 import { ChatMessageBubble } from "./ChatMessageBubble";
+import { ChatDayDivider } from "./ChatDayDivider";
+import {
+  formatChatDayDividerLabel,
+  localDayKeyFromIso,
+} from "@/features/messages/chatTime";
 
 interface MessagesListProps {
   messages: Message[];
@@ -36,6 +41,7 @@ interface MessagesListProps {
   onDeleteMessage: (messageId: string) => Promise<void>;
   onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
   channelMembers?: Array<{ user_id: string; last_read_at: string | null }>;
+  allowThreadReplies?: boolean;
 }
 
 export function MessagesList({
@@ -44,8 +50,11 @@ export function MessagesList({
   loadingOlder = false,
   hasMoreOlder = false,
   onLoadOlder,
+  onThreadMessage,
   viewerIds,
   onDeleteMessage,
+  onUpdateMessage,
+  allowThreadReplies = false,
 }: MessagesListProps) {
   const { t, i18n } = useTranslation();
   const { can } = useCan();
@@ -67,6 +76,10 @@ export function MessagesList({
   const safeMessages = asArray(messages);
   const [deleting, setDeleting] = useState(false);
   const locale = i18n.resolvedLanguage || i18n.language;
+  const dayDividerLabels = {
+    today: t("messages.chatDayToday"),
+    yesterday: t("messages.chatDayYesterday"),
+  };
 
   const lastMessageId = safeMessages[safeArrayLength(safeMessages) - 1]?.id;
   useEffect(() => {
@@ -140,17 +153,39 @@ export function MessagesList({
             </p>
           </div>
         ) : (
-          safeArrayMap(safeMessages, (message, index) => (
-            <ChatMessageBubble
-              key={message.id}
-              message={message}
-              layout={buildMessageLayoutMeta(safeMessages, index, viewerIds)}
-              locale={locale}
-              translation={translations.get(message.id) ?? null}
-              canModerateMessages={canModerateMessages}
-              onDeleteRequest={setMessagePendingDelete}
-            />
-          ))
+          safeArrayMap(safeMessages, (message, index) => {
+            const previous = index > 0 ? safeMessages[index - 1] : null;
+            const previousDay = localDayKeyFromIso(previous?.created_at);
+            const messageDay = localDayKeyFromIso(message.created_at);
+            const showDayDivider =
+              Boolean(messageDay) &&
+              (index === 0 || messageDay !== previousDay);
+            const dividerLabel = showDayDivider
+              ? formatChatDayDividerLabel(
+                  message.created_at,
+                  locale,
+                  dayDividerLabels,
+                )
+              : "";
+            return (
+              <React.Fragment key={message.id}>
+                {showDayDivider ? (
+                  <ChatDayDivider label={dividerLabel} />
+                ) : null}
+                <ChatMessageBubble
+                  message={message}
+                  layout={buildMessageLayoutMeta(safeMessages, index, viewerIds)}
+                  locale={locale}
+                  translation={translations.get(message.id) ?? null}
+                  canModerateMessages={canModerateMessages}
+                  allowThreadReplies={allowThreadReplies}
+                  onDeleteRequest={setMessagePendingDelete}
+                  onThreadMessage={onThreadMessage}
+                  onUpdateMessage={onUpdateMessage}
+                />
+              </React.Fragment>
+            );
+          })
         )}
         <div ref={messagesEndRef} />
         <AlertDialog

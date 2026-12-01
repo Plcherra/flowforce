@@ -93,6 +93,14 @@ export function MessagesPortalContent({ vm }: MessagesPortalContentProps) {
         <MessageSearch
           open={vm.showMessageSearch}
           onClose={() => vm.setShowMessageSearch(false)}
+          onResultSelect={(result) => {
+            const channelId = result.channel?.id;
+            if (channelId) {
+              vm.setCurrentChannelId(channelId);
+              vm.setShowMobileSidebar(false);
+            }
+            vm.setShowMessageSearch(false);
+          }}
         />
       )}
 
