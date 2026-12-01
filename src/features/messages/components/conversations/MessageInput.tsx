@@ -102,7 +102,7 @@ export function MessageInput({
     sending;
 
   return (
-    <div className="border-t border-border/70 px-2 py-2 sm:px-3">
+    <div className="border-t border-border/70 px-4 py-2">
       {messageAttachments.length > 0 ? (
         <div className="mb-2 space-y-1.5">
           <ComposerAttachmentPreview

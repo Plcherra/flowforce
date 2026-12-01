@@ -61,6 +61,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/messages");
   await waitForMessagesRoster(page);
+  await assertNoHorizontalOverflow(page);
   await expect(page.getByTestId("chat-channel-unread-dot").first()).toBeVisible();
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-desktop-list-1280.png"),
@@ -75,8 +76,16 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await expect(page.getByTestId("chat-composer").getByRole("textbox")).toBeEnabled();
   await expectOwnMessagesRightAligned(page);
 
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await assertNoHorizontalOverflow(page);
+  await page.screenshot({
+    path: path.join(OUT_DIR, "messages-desktop-thread-1024.png"),
+    fullPage: false,
+  });
+
   const workspaceHeader = page.getByRole("heading", { name: /^Messages$/i });
   await expect(workspaceHeader).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-desktop-thread-1280.png"),
     fullPage: false,
@@ -85,6 +94,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/messages");
   await waitForMessagesRoster(page);
+  await assertNoHorizontalOverflow(page);
   await expect(page.getByTestId("chat-channel-unread-dot").first()).toBeVisible();
   await page.screenshot({
     path: path.join(OUT_DIR, "messages-phone-list-390.png"),
@@ -93,6 +103,7 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
 
   await page.getByTestId("chat-channel").filter({ hasText: CHANNEL_NAME }).click();
   await expect(transcript).toContainText("Morning briefing note");
+  await assertNoHorizontalOverflow(page);
   await expectOwnMessagesRightAligned(page);
   await expect(page.getByRole("button", { name: "Back to chats" })).toBeVisible();
   await expect(page.getByTestId("bottom-nav")).toBeHidden();
@@ -108,6 +119,14 @@ test("capture messages after screenshots with seeded transcript", async ({ page 
     fullPage: false,
   });
 });
+
+async function assertNoHorizontalOverflow(page: Page) {
+  const overflows = await page.evaluate(() => {
+    const doc = document.documentElement;
+    return doc.scrollWidth > doc.clientWidth + 1;
+  });
+  expect(overflows).toBe(false);
+}
 
 async function waitForMessagesRoster(page: Page) {
   await expect(page.getByRole("heading", { name: /^Messages$/i })).toBeVisible({

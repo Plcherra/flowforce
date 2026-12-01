@@ -8,9 +8,11 @@ html[data-messages-mobile-thread="true"] .bottom-icon-nav-pad {
 
 html[data-messages-mobile-thread="true"] .messages-page {
   position: fixed;
-  inset: 3rem 0 0;
+  inset: 3rem 1rem 0;
   z-index: 30;
   height: auto;
+  max-width: calc(100vw - 2rem);
+  overflow-x: hidden;
 }
 
 .messages-page [data-testid="chat-composer-host"] {

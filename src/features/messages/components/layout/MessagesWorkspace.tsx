@@ -34,12 +34,12 @@ export function MessagesWorkspace({ vm }: MessagesWorkspaceProps) {
   return (
     <div
       className={cn(
-        "messages-page flex h-full min-h-0 flex-col bg-muted/30",
+        "messages-page flex h-full min-h-0 max-w-full flex-col overflow-x-hidden bg-muted/30",
         mobileThreadOpen && "messages-page--mobile-thread",
       )}
     >
       {!mobileThreadOpen ? (
-      <header className="shrink-0 border-b bg-background px-4 py-2.5 sm:px-5">
+      <header className="shrink-0 border-b bg-background py-2.5">
         <MessagesReconnectBanner visible={!vm.liveUpdatesConnected} />
         <div className="flex items-center gap-2">
           <h1 className="text-lg font-semibold">{t("common.messages")}</h1>
