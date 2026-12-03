@@ -3433,6 +3433,7 @@
     "thisShift": "This shift",
     "pageSubtitle": "Today's work, including tasks that came from a shift.",
     "openTask": "Open task {{title}}",
+    "selectRow": "Select task",
     "pointsCount": "{{count}} points",
     "notSet": "Not set",
     "createdOn": "Created {{date}}",

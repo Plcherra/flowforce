@@ -13,6 +13,7 @@ export interface SelectionHandlers {
 
 export function useTaskSelection<T extends TaskLike>(tasks: T[]) {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [checkedRowIds, setCheckedRowIds] = useState<Set<string>>(() => new Set());
   const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(
     null,
   );
@@ -22,6 +23,13 @@ export function useTaskSelection<T extends TaskLike>(tasks: T[]) {
     if (selectedTaskId && !tasks.some((task) => task.id === selectedTaskId)) {
       setSelectedTaskId(null);
     }
+    setCheckedRowIds((current) => {
+      const ids = new Set<string>();
+      for (const task of tasks) {
+        if (current.has(task.id)) ids.add(task.id);
+      }
+      return ids.size === current.size ? current : ids;
+    });
   }, [selectedTaskId, tasks]);
 
   useEffect(
@@ -63,6 +71,23 @@ export function useTaskSelection<T extends TaskLike>(tasks: T[]) {
     setSelectedTaskId(null);
   }, []);
 
+  const isRowChecked = useCallback(
+    (taskId: string) => checkedRowIds.has(taskId),
+    [checkedRowIds],
+  );
+
+  const toggleRowChecked = useCallback((taskId: string) => {
+    setCheckedRowIds((current) => {
+      const next = new Set(current);
+      if (next.has(taskId)) {
+        next.delete(taskId);
+      } else {
+        next.add(taskId);
+      }
+      return next;
+    });
+  }, []);
+
   const getSelectionHandlers = useCallback(
     (taskId: string): SelectionHandlers => {
       return {
@@ -98,6 +123,9 @@ export function useTaskSelection<T extends TaskLike>(tasks: T[]) {
     setSelectedTaskId,
     selectedTask,
     highlightedTaskId,
+    checkedRowIds,
+    isRowChecked,
+    toggleRowChecked,
     openTask,
     closeTask,
     handleNotificationNavigate,

@@ -3433,6 +3433,7 @@
     "thisShift": "Ce service",
     "pageSubtitle": "Le travail d'aujourd'hui, y compris les tâches venues d'un service.",
     "openTask": "Ouvrir la tâche {{title}}",
+    "selectRow": "Sélectionner la tâche",
     "pointsCount": "{{count}} points",
     "notSet": "Non défini",
     "createdOn": "Créée {{date}}",

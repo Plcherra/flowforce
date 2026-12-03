@@ -4,6 +4,7 @@ import { translatedKindLabel, translatedStatusLabel } from "./taskCopy";
 import { readTaskKind } from "./taskKind";
 import { displayStatusKey } from "./simpleTaskWorkflow";
 import { isUnassignedTask } from "./readinessFilters";
+import { sortTasksWithClosedAtBottom } from "./taskListRowClosure";
 
 export type TaskGroupByKey = "none" | "status" | "type" | "assignee";
 
@@ -62,7 +63,7 @@ export function groupTasksForList<T extends TaskWithRelations>(
   t: TFunction,
 ): TaskListGroup<T>[] {
   if (groupBy === "none" || tasks.length === 0) {
-    return [{ id: "all", label: "", tasks }];
+    return [{ id: "all", label: "", tasks: sortTasksWithClosedAtBottom(tasks) }];
   }
 
   const buckets = new Map<string, T[]>();
@@ -78,6 +79,6 @@ export function groupTasksForList<T extends TaskWithRelations>(
     .map(([key, grouped]) => ({
       id: key,
       label: groupLabelForKey(key, groupBy, t),
-      tasks: grouped,
+      tasks: sortTasksWithClosedAtBottom(grouped),
     }));
 }

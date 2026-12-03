@@ -3433,6 +3433,7 @@
     "thisShift": "Este turno",
     "pageSubtitle": "El trabajo de hoy, incluidas las tareas que vienen de un turno.",
     "openTask": "Abrir tarea {{title}}",
+    "selectRow": "Seleccionar tarea",
     "pointsCount": "{{count}} puntos",
     "notSet": "Sin definir",
     "createdOn": "Creada {{date}}",

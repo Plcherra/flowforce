@@ -3433,6 +3433,7 @@
     "thisShift": "Diese Schicht",
     "pageSubtitle": "Die Arbeit von heute, einschließlich Aufgaben aus einer Schicht.",
     "openTask": "Aufgabe {{title}} öffnen",
+    "selectRow": "Aufgabe auswählen",
     "pointsCount": "{{count}} Punkte",
     "notSet": "Nicht gesetzt",
     "createdOn": "Erstellt {{date}}",

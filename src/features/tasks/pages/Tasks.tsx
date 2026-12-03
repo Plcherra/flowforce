@@ -131,6 +131,8 @@ export default function Tasks() {
     closeTask,
     handleNotificationNavigate,
     getSelectionHandlers,
+    isRowChecked,
+    toggleRowChecked,
   } = useTaskSelection<TaskListItem>(visibleTasks);
 
   const totalTasks = visibleTasks.length;
@@ -327,13 +329,12 @@ export default function Tasks() {
           onCreateCustom={() => setShowCreateDialog(true)}
           translations={translations}
           getSelectionHandlers={getSelectionHandlers}
+          isRowChecked={isRowChecked}
+          onToggleRowChecked={toggleRowChecked}
           getDueBadge={(task) =>
             calculateDueBadge(task, shopTimeZone, t, taskLanguage)
           }
           onFillForm={setOpenFormId}
-          onComplete={(taskId) => {
-            void updateStatus(taskId, "completed");
-          }}
         />
       ) : null}
 

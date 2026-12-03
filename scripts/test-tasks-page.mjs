@@ -176,6 +176,12 @@ const { runDateFnsLocaleTests } = importTs("../src/i18n/dateFnsLocale.test.ts");
 const { runTaskDateFormatTests } = importTs(
   "../src/features/tasks/utils/taskDateFormat.test.ts",
 );
+const { runTaskListRowClosureTests } = importTs(
+  "../src/features/tasks/utils/taskListRowClosure.test.ts",
+);
+const { runTaskListRowLeadingTests } = importTs(
+  "../src/features/tasks/components/taskListRowLeading.test.ts",
+);
 
 runSimpleTaskWorkflowTests();
 runTaskCardCompleteTests();
@@ -187,6 +193,8 @@ runTaskCreateLevelTests();
 runHandoverTaskTests();
 runDateFnsLocaleTests();
 runTaskDateFormatTests();
+runTaskListRowClosureTests();
+runTaskListRowLeadingTests();
 runTaskScheduleTests();
 runTaskDueTimingTests();
 runTaskListSortTests();

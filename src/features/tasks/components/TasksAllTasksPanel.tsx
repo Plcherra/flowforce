@@ -52,9 +52,10 @@ interface TasksAllTasksPanelProps {
   highlightedTaskId: string | null;
   translations: Map<string, TaskContentTranslation | null>;
   getSelectionHandlers: (taskId: string) => SelectionHandlers;
+  isRowChecked: (taskId: string) => boolean;
+  onToggleRowChecked: (taskId: string) => void;
   getDueBadge: (task: TaskListItem) => DueBadge | null;
   onFillForm: (formId: string) => void;
-  onComplete: (taskId: string) => void;
   showCreate?: boolean;
   onCreateCustom?: () => void;
 }
@@ -86,9 +87,10 @@ export function TasksAllTasksPanel({
   highlightedTaskId,
   translations,
   getSelectionHandlers,
+  isRowChecked,
+  onToggleRowChecked,
   getDueBadge,
   onFillForm,
-  onComplete,
   showCreate,
   onCreateCustom,
 }: TasksAllTasksPanelProps) {
@@ -156,8 +158,9 @@ export function TasksAllTasksPanel({
             highlightedTaskId={highlightedTaskId}
             translations={translations}
             getSelectionHandlers={getSelectionHandlers}
+            isRowChecked={isRowChecked}
+            onToggleRowChecked={onToggleRowChecked}
             getDueBadge={getDueBadge}
-            onComplete={onComplete}
             onFillForm={onFillForm}
           />
         </div>
