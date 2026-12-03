@@ -65,6 +65,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("capture mention picker and highlighted mention", async ({ page }) => {
+  test.skip(
+    Boolean(process.env.CI),
+    "Mention screenshot capture runs locally for PR assets; CI uses unit scripts instead.",
+  );
   test.setTimeout(180_000);
   await signIn(page);
 
