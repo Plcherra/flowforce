@@ -11,6 +11,7 @@ export async function sendMessage(
     attachments?: MessageAttachment[];
     companyId?: string;
     sourceLocale?: AppLanguage;
+    mentions?: { user_id: string }[];
   } = {},
 ) {
   return messagesRepository.insertMessage(
@@ -32,6 +33,18 @@ export async function updateMessage(
 
 export async function deleteMessage(messageId: string) {
   await messagesRepository.deleteMessage(messageId);
+}
+
+export async function setChannelNotificationsMuted(
+  channelId: string,
+  userId: string,
+  muted: boolean,
+) {
+  await messagesRepository.updateChannelNotificationsMuted(
+    channelId,
+    userId,
+    muted,
+  );
 }
 
 export async function searchMessages(

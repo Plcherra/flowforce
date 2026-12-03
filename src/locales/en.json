@@ -4812,7 +4812,18 @@
     "writeYourAnnouncementContentHere": "Write your announcement content here...",
     "youReTheFirstOneHere": "You're the first one here.",
     "newMessageNotification": "New message from {{name}}",
-    "unreadChat": "Unread"
+    "unreadChat": "Unread",
+    "mentionPickerLabel": "Mention a teammate",
+    "mentionSomeone": "Mention someone",
+    "pushSentPhotoPreview": "Sent a photo",
+    "chatOptions": "Chat options",
+    "muteChatNotifications": "Mute notifications",
+    "unmuteChatNotifications": "Unmute notifications",
+    "chatNotificationsMutedTitle": "Chat muted",
+    "chatNotificationsMutedBody": "Routine message pushes are muted in this chat. Mentions still notify you.",
+    "chatNotificationsUnmutedTitle": "Chat unmuted",
+    "chatNotificationsUnmutedBody": "Routine message pushes are on again for this chat.",
+    "unableToUpdateChatNotifications": "Unable to update chat notifications"
   },
   "analytics": {
     "12FromLastMonth": "+12% from last month",

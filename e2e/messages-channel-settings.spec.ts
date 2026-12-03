@@ -52,13 +52,17 @@ test("group channel settings follow messages.manage, not send alone", async ({ p
   await page.goto("/app/messages");
   await openGroupChannel(page);
   await expect(page.getByRole("button", { name: "Group options" })).toHaveCount(0);
+  await expect(page.getByTestId("messages-chat-options")).toBeVisible();
+  await page.getByTestId("messages-chat-options").click();
+  await expect(page.getByRole("menuitem", { name: "Group settings" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Group members" })).toBeVisible();
   await page.screenshot({ path: "/opt/cursor/artifacts/messages-send-no-settings.png" });
 
   await showOnly(page, ["messages.send", "messages.manage"]);
   await page.reload();
   await openGroupChannel(page);
-  await page.getByRole("button", { name: "Group options" }).click();
+  await page.getByTestId("messages-chat-options").click();
   await page.getByRole("menuitem", { name: "Group settings" }).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Group settings" })).toBeVisible();
   await expect(page.getByLabel("Group name")).toHaveValue(GROUP_NAME);
@@ -110,7 +114,14 @@ async function injectGroupChannel(page: Page) {
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
           channel_members: signedInUserId
-            ? [{ user_id: signedInUserId, role: "admin", last_read_at: null }]
+            ? [
+                {
+                  user_id: signedInUserId,
+                  role: "admin",
+                  last_read_at: null,
+                  notifications_muted: !1, // pragma: allowlist secret
+                },
+              ]
             : [],
         },
       ];

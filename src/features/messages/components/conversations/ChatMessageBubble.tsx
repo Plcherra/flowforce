@@ -163,6 +163,7 @@ export function ChatMessageBubble({
             <MessageBody
               content={message.content}
               translation={translation}
+              isOwnBubble={mine}
               className={cn(
                 "whitespace-pre-wrap break-words text-sm",
                 mine ? "text-primary-foreground" : "text-foreground",

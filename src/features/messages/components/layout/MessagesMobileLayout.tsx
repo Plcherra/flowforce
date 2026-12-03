@@ -72,6 +72,9 @@ export function MessagesMobileLayout({ vm, canSend }: MessagesMobileLayoutProps)
         onUpdateMessage={vm.handleUpdateMessage}
         onOpenSearch={() => vm.setShowMessageSearch(true)}
         liveUpdatesConnected={vm.liveUpdatesConnected}
+        notificationsMuted={vm.notificationsMuted}
+        onToggleNotificationsMute={vm.handleToggleNotificationsMute}
+        muteUpdating={vm.muteUpdating}
       />
     </div>
   );

@@ -154,7 +154,7 @@ export async function listVisibleChannels(
       updated_at,
       is_private,
       department_id,
-      channel_members(user_id, role, last_read_at)
+      channel_members(user_id, role, last_read_at, notifications_muted)
     `,
     )
     .order("updated_at", { ascending: false });

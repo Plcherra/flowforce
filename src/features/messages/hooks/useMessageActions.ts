@@ -11,6 +11,8 @@ import {
   updateMessage as updateMessageService,
 } from "@/features/messages/api/messageService";
 import { notifyMessageRecipients } from "@/features/messages/api/messageDelivery";
+import { flushMessagePushAfterSend } from "@/features/messages/api/flushMessagePush";
+import { mentionsPayloadFromContent } from "@/features/messages/mentions/messageMentions";
 import { logger } from "@/utils/logger";
 
 export function useMessageActions() {
@@ -32,7 +34,12 @@ export function useMessageActions() {
     async (
       channelId: string,
       content: string,
-      options: { replyToId?: string; attachments?: MessageAttachment[] } = {},
+      options: {
+        replyToId?: string;
+        attachments?: MessageAttachment[];
+        channelName?: string;
+        members?: { user_id: string; notifications_muted?: boolean }[];
+      } = {},
     ) => {
       const userId = ensureUser();
       const senderName = [
@@ -41,24 +48,30 @@ export function useMessageActions() {
       ]
         .filter((part): part is string => Boolean(part && part.trim()))
         .join(" ")
-        .trim();
+        .trim() || t("messages.teamMember");
+      const mentions = mentionsPayloadFromContent(content);
       try {
         const sent = await sendMessageService(channelId, userId, content, {
           ...options,
           companyId: companyId ?? undefined,
           sourceLocale,
+          mentions,
         });
         void notifyMessageRecipients({
           channelId,
           senderId: userId,
           senderName,
           content,
+          mentionUserIds: mentions.map((row) => row.user_id),
+          channelName: options.channelName,
+          members: options.members,
         }).catch((error) => {
           logger.error("Failed to notify message recipients", {
             error,
             tags: ["error", "messages"],
           });
         });
+        flushMessagePushAfterSend(sent.id);
         return sent;
       } catch (error) {
         toast({
@@ -72,7 +85,7 @@ export function useMessageActions() {
         throw error;
       }
     },
-    [companyId, ensureUser, profile, sourceLocale, toast],
+    [companyId, ensureUser, profile, sourceLocale, t, toast],
   );
 
   const updateMessage = useCallback(

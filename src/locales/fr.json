@@ -4812,7 +4812,18 @@
     "writeYourAnnouncementContentHere": "Écrivez ici le contenu de l'annonce...",
     "youReTheFirstOneHere": "Vous êtes le premier ici.",
     "newMessageNotification": "Nouveau message de {{name}}",
-    "unreadChat": "Non lu"
+    "unreadChat": "Non lu",
+    "mentionPickerLabel": "Mentionner un collègue",
+    "mentionSomeone": "Mentionner quelqu'un",
+    "pushSentPhotoPreview": "A envoyé une photo",
+    "chatOptions": "Chat options",
+    "muteChatNotifications": "Mute notifications",
+    "unmuteChatNotifications": "Unmute notifications",
+    "chatNotificationsMutedTitle": "Chat muted",
+    "chatNotificationsMutedBody": "Routine message pushes are muted in this chat. Mentions still notify you.",
+    "chatNotificationsUnmutedTitle": "Chat unmuted",
+    "chatNotificationsUnmutedBody": "Routine message pushes are on again for this chat.",
+    "unableToUpdateChatNotifications": "Unable to update chat notifications"
   },
   "analytics": {
     "12FromLastMonth": "+12 % par rapport au mois dernier",
