@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { format } from "date-fns";
-import { de, enUS, es, fr, it, pt } from "date-fns/locale";
 import type { AppLanguage } from "@/i18n/resolveLanguage";
+import { dateFnsLocaleForLanguage } from "@/i18n/dateFnsLocale";
 import {
   DEFAULT_SHOP_TIMEZONE,
   normalizeShopTimeZone,
@@ -15,17 +15,6 @@ import timezone from "dayjs/plugin/timezone";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-const DATE_FNS_LOCALE: Record<AppLanguage, Locale> = {
-  en: enUS,
-  es,
-  pt,
-  fr,
-  it,
-  de,
-};
-
-type Locale = (typeof enUS);
-
 export function formatTaskDueLabel(
   task: TaskDueShape,
   t: TFunction,
@@ -33,7 +22,7 @@ export function formatTaskDueLabel(
   timeZone: string = DEFAULT_SHOP_TIMEZONE,
 ): string | null {
   const tz = normalizeShopTimeZone(timeZone);
-  const locale = DATE_FNS_LOCALE[language] ?? enUS;
+  const locale = dateFnsLocaleForLanguage(language);
 
   if (task.due_at) {
     const instant = new Date(task.due_at);

@@ -26,7 +26,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { CalendarIcon, Clock } from "lucide-react";
-import { format } from "date-fns";
+import { formatTaskDate } from "@/features/tasks/utils/taskDateFormat";
 import { useReminders } from "@/features/tasks/hooks/useReminders";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
@@ -43,7 +43,8 @@ export function CreateReminderDialog({
   onOpenChange,
   taskId,
 }: CreateReminderDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language;
   const { createReminder } = useReminders();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -235,7 +236,7 @@ export function CreateReminderDialog({
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {reminderDate
-                        ? format(reminderDate, "PPP")
+                        ? formatTaskDate(reminderDate, language, "PPP")
                         : t("tasks.pickDate")}
                     </Button>
                   </PopoverTrigger>

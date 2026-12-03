@@ -1,6 +1,6 @@
-import { format } from "date-fns";
 import { MessageSquare, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { formatTaskDate } from "@/features/tasks/utils/taskDateFormat";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,7 +32,8 @@ export function TaskDetailsCommentsPanel({
   onRetry,
   commentTranslations,
 }: TaskDetailsCommentsPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language;
 
   return (
     <div className="space-y-4">
@@ -96,7 +97,7 @@ export function TaskDetailsCommentsPanel({
                     {comment.user?.first_name} {comment.user?.last_name}
                   </CardTitle>
                   <span className="text-xs text-muted-foreground">
-                    {format(new Date(comment.created_at), "MMM dd, yyyy HH:mm")}
+                    {formatTaskDate(comment.created_at, language, "PPp")}
                   </span>
                 </div>
               </CardHeader>

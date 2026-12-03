@@ -21,7 +21,7 @@ import {
   Plus,
   Edit,
 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { formatTaskDistanceToNow } from "@/features/tasks/utils/taskDateFormat";
 import { useAuth } from "@/hooks/useAuth";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -33,7 +33,8 @@ import type { TaskActivityWithActor } from "@/features/tasks/repositories/taskAc
 import { logger } from "@/utils/logger";
 
 export function TaskActivityFeed() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language;
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const subscriptionRef = useRef<RealtimeChannel | null>(null);
@@ -268,10 +269,7 @@ export function TaskActivityFeed() {
                             {actorName}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {formatDistanceToNow(
-                              new Date(activity.created_at),
-                              { addSuffix: true },
-                            )}
+                            {formatTaskDistanceToNow(activity.created_at, language)}
                           </span>
                         </div>
 

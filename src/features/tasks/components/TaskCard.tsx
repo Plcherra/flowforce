@@ -4,8 +4,8 @@
 
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
 import { appLanguageFromTag } from "@/i18n/resolveLanguage";
+import { formatTaskDate } from "@/features/tasks/utils/taskDateFormat";
 import { formatTaskDueLabel } from "@/features/tasks/utils/formatTaskDue";
 import { isTaskOverdue } from "@/features/tasks/utils/taskDueTiming";
 import { DEFAULT_SHOP_TIMEZONE } from "@/features/tasks/utils/taskDueTiming";
@@ -41,17 +41,6 @@ import {
   readTaskSchedule,
 } from "../utils/taskSchedule";
 import type { SelectionHandlers } from "../hooks/useTaskSelection";
-import type { TFunction } from "i18next";
-
-function dueBadgeText(t: TFunction, label: string): string {
-  if (label === "Completed") return t("tasks.statusDone");
-  if (label === "Overdue") return t("tasks.overdue");
-  if (label === "Due Soon") return t("tasks.dueSoon");
-  if (label.startsWith("Due ")) {
-    return t("tasks.dueOn", { date: label.slice(4) });
-  }
-  return label;
-}
 
 interface TaskCardProps {
   task: TaskWithRelations;
@@ -76,7 +65,7 @@ export function TaskCard({
 }: TaskCardProps) {
   const { t, i18n } = useTranslation();
   const shopTimeZone = timeZone;
-  const language = appLanguageFromTag(i18n.language);
+  const language = appLanguageFromTag(i18n.resolvedLanguage || i18n.language);
   const overdue = isTaskOverdue(task, shopTimeZone);
   const display = useFormContentDisplay({
     recordId: task.id,
@@ -88,7 +77,11 @@ export function TaskCard({
   const kindLabel = translatedKindLabel(t, readTaskKind(task));
   const formId = readFormId(task.links);
   const schedule = readTaskSchedule(task.links);
-  const windowLabel = formatTaskWindow(schedule.startsAt, schedule.endsAt);
+  const windowLabel = formatTaskWindow(
+    schedule.startsAt,
+    schedule.endsAt,
+    i18n.resolvedLanguage || i18n.language,
+  );
   const publishLabel = translatedPublishLabel(t, schedule.publishState);
   const points = readTaskPoints(task.links);
   const assigneeCount = readAssigneeIds(task.links, task.assigned_to).length;
@@ -159,7 +152,7 @@ export function TaskCard({
                 className={`text-xs ${overdue ? "" : dueBadge.className}`}
                 data-testid="task-due-badge"
               >
-                {dueBadgeText(t, dueBadge.label)}
+                {dueBadge.label}
               </Badge>
             ) : null}
           </div>
@@ -229,7 +222,7 @@ export function TaskCard({
           </div>
           <div className="text-xs">
             {t("tasks.createdOn", {
-              date: format(new Date(task.created_at), "MMM dd, yyyy"),
+              date: formatTaskDate(task.created_at, language, "PP"),
             })}
           </div>
         </div>

@@ -23,8 +23,9 @@ interface TaskGroupedListProps {
   highlightedTaskId: string | null;
   translations: Map<string, TaskContentTranslation | null>;
   getSelectionHandlers: (taskId: string) => SelectionHandlers;
+  isRowChecked: (taskId: string) => boolean;
+  onToggleRowChecked: (taskId: string) => void;
   getDueBadge: (task: TaskListItem) => DueBadge | null;
-  onComplete?: (taskId: string) => void;
   onFillForm?: (formId: string) => void;
 }
 
@@ -35,8 +36,9 @@ export function TaskGroupedList({
   highlightedTaskId,
   translations,
   getSelectionHandlers,
+  isRowChecked,
+  onToggleRowChecked,
   getDueBadge,
-  onComplete,
   onFillForm,
 }: TaskGroupedListProps) {
   const { t } = useTranslation();
@@ -61,8 +63,9 @@ export function TaskGroupedList({
                 dueBadge={getDueBadge(task)}
                 highlighted={highlightedTaskId === task.id}
                 selectionHandlers={getSelectionHandlers(task.id)}
+                rowSelected={isRowChecked(task.id)}
+                onToggleRowSelected={() => onToggleRowChecked(task.id)}
                 timeZone={shopTimeZone}
-                onComplete={onComplete}
               />
             ))}
           </section>
@@ -79,9 +82,9 @@ export function TaskGroupedList({
     >
       <div
         role="row"
-        className="grid grid-cols-[auto_minmax(0,1fr)_6.5rem_6.5rem_4.5rem] gap-2 border-b border-border bg-muted/30 px-2 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"
+        className="grid grid-cols-[2.5rem_minmax(0,1fr)_6.5rem_6.5rem_4.5rem] gap-2 border-b border-border bg-muted/30 px-2 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"
       >
-        <span role="columnheader" className="w-9" aria-hidden />
+        <span role="columnheader" className="w-10" aria-hidden />
         <span role="columnheader">{t("tasks.columnTitle")}</span>
         <span role="columnheader" className="hidden sm:block">
           {t("tasks.columnStatus")}
@@ -102,9 +105,10 @@ export function TaskGroupedList({
               dueBadge={getDueBadge(task)}
               highlighted={highlightedTaskId === task.id}
               selectionHandlers={getSelectionHandlers(task.id)}
+              rowSelected={isRowChecked(task.id)}
+              onToggleRowSelected={() => onToggleRowChecked(task.id)}
               translation={translations.get(task.id) ?? null}
               timeZone={shopTimeZone}
-              onComplete={onComplete}
               onFillForm={onFillForm}
             />
           ));
@@ -138,9 +142,10 @@ export function TaskGroupedList({
                   dueBadge={getDueBadge(task)}
                   highlighted={highlightedTaskId === task.id}
                   selectionHandlers={getSelectionHandlers(task.id)}
+                  rowSelected={isRowChecked(task.id)}
+                  onToggleRowSelected={() => onToggleRowChecked(task.id)}
                   translation={translations.get(task.id) ?? null}
                   timeZone={shopTimeZone}
-                  onComplete={onComplete}
                   onFillForm={onFillForm}
                 />
               ))}

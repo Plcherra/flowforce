@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { dateFnsLocaleForLanguage } from "@/i18n/dateFnsLocale";
 import { dueDateFromShiftEnd } from "./scheduleTaskLink";
 
 export type TaskPublishState = "published" | "scheduled" | "draft";
@@ -104,6 +105,7 @@ export function isTaskListedForViewer(
 export function formatTaskWindow(
   startsAt: string | null,
   endsAt: string | null,
+  language?: string | null,
 ): string | null {
   const start = startsAt ? new Date(startsAt) : null;
   const end = endsAt ? new Date(endsAt) : null;
@@ -112,10 +114,12 @@ export function formatTaskWindow(
   const validEnd = end && !Number.isNaN(end.getTime()) ? end : null;
   if (!validStart && !validEnd) return null;
   const pattern = "EEE d MMM, h:mm a";
+  const locale = dateFnsLocaleForLanguage(language);
+  const options = { locale };
   if (validStart && validEnd) {
-    return `${format(validStart, pattern)} – ${format(validEnd, pattern)}`;
+    return `${format(validStart, pattern, options)} – ${format(validEnd, pattern, options)}`;
   }
-  return format(validStart ?? validEnd!, pattern);
+  return format(validStart ?? validEnd!, pattern, options);
 }
 
 export function readTaskPoints(links: unknown): number | null {
