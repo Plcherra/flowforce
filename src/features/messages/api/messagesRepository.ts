@@ -71,7 +71,7 @@ async function createChannel(
     .select(
       `
       *,
-      channel_members(user_id, role, last_read_at)
+      channel_members(user_id, role, last_read_at, notifications_muted)
     `,
     )
     .single();

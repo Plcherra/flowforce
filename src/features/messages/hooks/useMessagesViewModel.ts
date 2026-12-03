@@ -398,6 +398,16 @@ export function useMessagesViewModel(): MessagesViewModelState {
     [deleteMessageAction, refetchMessages],
   );
 
+  const rosterNotificationsMuted = useMemo(() => {
+    const userId = profile?.id;
+    if (!userId || !currentChannel?.channel_members) return undefined;
+    const self = currentChannel.channel_members.find(
+      (member) => member.user_id === userId,
+    );
+    if (typeof self?.notifications_muted !== "boolean") return undefined;
+    return self.notifications_muted;
+  }, [currentChannel?.channel_members, profile?.id]);
+
   const {
     notificationsMuted,
     muteUpdating,
@@ -406,6 +416,7 @@ export function useMessagesViewModel(): MessagesViewModelState {
     currentChannelId,
     profile?.id,
     refetchChannels,
+    rosterNotificationsMuted,
   );
 
   const liveUpdatesConnected = useMessagesLiveUpdates({

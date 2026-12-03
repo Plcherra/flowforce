@@ -8,6 +8,7 @@ export function useChannelNotificationMute(
   channelId: string | null,
   userId: string | null | undefined,
   refetchChannels: () => Promise<unknown>,
+  rosterMuted?: boolean | null,
 ) {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -17,6 +18,10 @@ export function useChannelNotificationMute(
   useEffect(() => {
     if (!userId || !channelId) {
       setNotificationsMuted(false);
+      return;
+    }
+    if (typeof rosterMuted === "boolean") {
+      setNotificationsMuted(rosterMuted);
       return;
     }
     let cancelled = false;
@@ -37,7 +42,7 @@ export function useChannelNotificationMute(
     return () => {
       cancelled = true;
     };
-  }, [channelId, userId]);
+  }, [channelId, rosterMuted, userId]);
 
   const handleToggleNotificationsMute = useCallback(async () => {
     if (!userId || !channelId) return;
