@@ -196,8 +196,15 @@ jobs:
         env:
           CAPACITOR_SERVER_URL: "http://127.0.0.1:3000"
         run: |
-          npm run mobile:android:sync
-          npm run mobile:android:debug
+          set -eo pipefail
+          for attempt in 1 2 3 4; do
+            if npm run mobile:android:sync && npm run mobile:android:debug; then
+              exit 0
+            fi
+            echo "Mobile Android build gate failed on attempt $attempt; retrying after Maven cooldown."
+            sleep $((attempt * 45))
+          done
+          exit 1
 
       - name: Start production server
         shell: bash
