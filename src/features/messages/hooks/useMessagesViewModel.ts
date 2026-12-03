@@ -26,6 +26,7 @@ import { logger } from "@/utils/logger";
 import { useAvailabilityStatus } from "./useAvailabilityStatus";
 import { useChannelActions } from "./useChannelActions";
 import { useMessageActions } from "./useMessageActions";
+import { useChannelNotificationMute } from "@/features/messages/hooks/useChannelNotificationMute";
 import { useOpenChannelFromQuery } from "./useOpenChannelFromQuery";
 import { useMessageViewerIds } from "./messageViewerIds";
 import { useMessagesLiveUpdates } from "./useMessagesLiveUpdates";
@@ -74,6 +75,9 @@ interface MessagesViewModelState {
   handleChannelUpdated: () => Promise<void>;
   handleUpdateMessage: (messageId: string, content: string) => Promise<void>;
   handleDeleteMessage: (messageId: string) => Promise<void>;
+  handleToggleNotificationsMute: () => Promise<void>;
+  notificationsMuted: boolean;
+  muteUpdating: boolean;
   startDirectChat: (user: {
     id: string;
     first_name?: string | null;
@@ -227,10 +231,18 @@ export function useMessagesViewModel(): MessagesViewModelState {
       if (!currentChannelId) return;
       const sent = await sendMessageAction(currentChannelId, content, {
         attachments,
+        channelName: currentChannel?.name ?? undefined,
+        members: currentChannel?.channel_members,
       });
       appendMessage(sent);
     },
-    [appendMessage, currentChannelId, sendMessageAction],
+    [
+      appendMessage,
+      currentChannel?.channel_members,
+      currentChannel?.name,
+      currentChannelId,
+      sendMessageAction,
+    ],
   );
 
   const handleSendThreadReply = useCallback(
@@ -386,6 +398,27 @@ export function useMessagesViewModel(): MessagesViewModelState {
     [deleteMessageAction, refetchMessages],
   );
 
+  const rosterNotificationsMuted = useMemo(() => {
+    const userId = profile?.id;
+    if (!userId || !currentChannel?.channel_members) return undefined;
+    const self = currentChannel.channel_members.find(
+      (member) => member.user_id === userId,
+    );
+    if (typeof self?.notifications_muted !== "boolean") return undefined;
+    return self.notifications_muted;
+  }, [currentChannel?.channel_members, profile?.id]);
+
+  const {
+    notificationsMuted,
+    muteUpdating,
+    handleToggleNotificationsMute,
+  } = useChannelNotificationMute(
+    currentChannelId,
+    profile?.id,
+    refetchChannels,
+    rosterNotificationsMuted,
+  );
+
   const liveUpdatesConnected = useMessagesLiveUpdates({
     channelsRealtimeSubscribed,
     messagesRealtimeSubscribed,
@@ -441,6 +474,9 @@ export function useMessagesViewModel(): MessagesViewModelState {
     startDirectChat,
     startGroupChat,
     liveUpdatesConnected,
+    handleToggleNotificationsMute,
+    notificationsMuted,
+    muteUpdating,
   };
 }
 

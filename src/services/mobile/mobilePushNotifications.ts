@@ -8,6 +8,7 @@ export type MobilePushEventType =
   | "task_due_soon"
   | "schedule_changed"
   | "message_received"
+  | "message_mention"
   | "approval_requested"
   | "low_stock"
   | "workflow_overdue";
@@ -50,7 +51,7 @@ export const mobilePushPreferences: MobilePushPreference[] = [
     key: "messages",
     label: "Messages",
     defaultEnabled: true,
-    eventTypes: ["message_received"],
+    eventTypes: ["message_received", "message_mention"],
   },
   {
     key: "approvals",
@@ -90,6 +91,11 @@ export const mobilePushRoutes: MobilePushRoute[] = [
   },
   {
     eventType: "message_received",
+    defaultRoute: "/app/messages",
+    requiredPayloadKeys: ["channel_id"],
+  },
+  {
+    eventType: "message_mention",
     defaultRoute: "/app/messages",
     requiredPayloadKeys: ["channel_id"],
   },
@@ -152,6 +158,15 @@ export function getMobilePushRouteFromPayload(payload: unknown) {
   const routeContract = mobilePushRoutes.find(
     (candidate) => candidate.eventType === eventType,
   );
+
+  const channelId =
+    typeof data.channel_id === "string" ? data.channel_id.trim() : "";
+  if (
+    channelId &&
+    (eventType === "message_received" || eventType === "message_mention")
+  ) {
+    return `/app/messages?channel=${encodeURIComponent(channelId)}`;
+  }
 
   return routeContract?.defaultRoute ?? "/app/dashboard";
 }

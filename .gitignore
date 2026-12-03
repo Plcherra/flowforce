@@ -49,3 +49,4 @@ reports/*
 !reports/module-map/**
 structure.txt
 scan-report.md
+*.tsbuildinfo

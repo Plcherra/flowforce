@@ -315,11 +315,6 @@
     "ticket": "FF-SPLIT-66"
   },
   {
-    "path": "src/features/messages/api/messagesRepository.ts",
-    "lines": 528,
-    "ticket": "FF-SPLIT-39"
-  },
-  {
     "path": "src/features/scheduling/components/ScheduleRemindersPanel.tsx",
     "lines": 523,
     "ticket": "FF-SPLIT-68"

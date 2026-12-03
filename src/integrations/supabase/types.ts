@@ -555,6 +555,7 @@ export type Database = {
           id: string
           joined_at: string | null
           last_read_at: string | null
+          notifications_muted: boolean
           role: string | null
           user_id: string | null
         }
@@ -564,6 +565,7 @@ export type Database = {
           id?: string
           joined_at?: string | null
           last_read_at?: string | null
+          notifications_muted?: boolean
           role?: string | null
           user_id?: string | null
         }
@@ -573,6 +575,7 @@ export type Database = {
           id?: string
           joined_at?: string | null
           last_read_at?: string | null
+          notifications_muted?: boolean
           role?: string | null
           user_id?: string | null
         }
@@ -4265,6 +4268,7 @@ export type Database = {
           created_at: string | null
           edited_at: string | null
           id: string
+          mentions: Json
           message_type: string | null
           reply_to_id: string | null
           sender_id: string | null
@@ -4278,6 +4282,7 @@ export type Database = {
           created_at?: string | null
           edited_at?: string | null
           id?: string
+          mentions?: Json
           message_type?: string | null
           reply_to_id?: string | null
           sender_id?: string | null
@@ -4291,6 +4296,7 @@ export type Database = {
           created_at?: string | null
           edited_at?: string | null
           id?: string
+          mentions?: Json
           message_type?: string | null
           reply_to_id?: string | null
           sender_id?: string | null

@@ -12,7 +12,9 @@ FlowForce mobile must bring users back to urgent operational work from a native 
 - Native bridge: `@capacitor/push-notifications`.
 - Token registry: Supabase tables and security-definer RPCs.
 - Native delivery rails: APNs for iOS and FCM for Android through the Capacitor plugin.
-- Product sending layer: later server-side workers can select eligible `mobile_push_devices` rows and dispatch through APNs/FCM without exposing raw device tokens to authenticated clients.
+- Product sending layer: server workers select eligible `mobile_push_devices` rows and dispatch through FCM HTTP v1 (Android) using a service-account JSON env var; APNs wiring remains on the Capacitor client.
+- FCM HTTP v1: set `FCM_SERVICE_ACCOUNT_JSON` to the Firebase service account JSON (single line). The server obtains a short-lived OAuth token via `google-auth-library`, caches it until expiry, and posts to `https://fcm.googleapis.com/v1/projects/<project_id>/messages:send`. Legacy `FCM_SERVER_KEY` is not supported.
+- Message push fan-out uses `message_push_outbox` rows enqueued on insert; `/api/messages/flush-push` flushes immediately after send; `/api/cron/message-push-dispatch` (Vercel cron, `CRON_SECRET`) retries pending rows. UNREGISTERED/INVALID_ARGUMENT responses disable the device token.
 
 This keeps the app on the current Next.js plus Capacitor path. We are not adding Expo, Flutter, or a separate notification vendor for v1.
 
