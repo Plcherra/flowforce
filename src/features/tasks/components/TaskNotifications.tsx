@@ -27,13 +27,8 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useTaskNotifications } from "@/features/tasks";
 import { NotificationListSkeleton } from "@/components/loading/TaskSkeletons";
-import {
-  format,
-  formatDistanceToNow,
-  isToday,
-  isTomorrow,
-  isThisWeek,
-} from "date-fns";
+import { isToday, isTomorrow, isThisWeek } from "date-fns";
+import { formatTaskDistanceToNow } from "@/features/tasks/utils/taskDateFormat";
 import { logger } from "@/utils/logger";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -42,7 +37,8 @@ type TaskNotificationsProps = {
 };
 
 export function TaskNotifications({ onTaskNavigate }: TaskNotificationsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language;
   const {
     notifications,
     unreadCount,
@@ -262,9 +258,9 @@ export function TaskNotifications({ onTaskNavigate }: TaskNotificationsProps) {
                             </p>
                             <div className="flex items-center justify-between">
                               <p className="text-xs text-muted-foreground">
-                                {formatDistanceToNow(
-                                  new Date(notification.created_at),
-                                  { addSuffix: true },
+                                {formatTaskDistanceToNow(
+                                  notification.created_at,
+                                  language,
                                 )}
                               </p>
                               {notification.metadata &&

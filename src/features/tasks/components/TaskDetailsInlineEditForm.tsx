@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,8 @@ type TaskDetailsInlineEditFormProps = {
   onSave: () => void;
   onCancel: () => void;
   savingExecution: boolean;
+  /** When the edit form replaces read-only details (mobile edit mode). */
+  replaceDetails?: boolean;
 };
 
 export function TaskDetailsInlineEditForm({
@@ -47,12 +50,17 @@ export function TaskDetailsInlineEditForm({
   onSave,
   onCancel,
   savingExecution,
+  replaceDetails,
 }: TaskDetailsInlineEditFormProps) {
+  const showReplaceDetails = Boolean(replaceDetails); // pragma: allowlist secret
   const { t } = useTranslation();
 
   return (
     <div
-      className="space-y-3 border-t border-border pt-3"
+      className={cn(
+        "space-y-3",
+        !showReplaceDetails && "border-t border-border pt-3",
+      )}
       data-testid="task-details-edit-form"
     >
       <div className="space-y-1.5">
@@ -72,7 +80,7 @@ export function TaskDetailsInlineEditForm({
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="space-y-1.5">
           <Label className="text-xs uppercase text-muted-foreground">
             {t("tasks.assignee")}

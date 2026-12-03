@@ -172,6 +172,10 @@ const { runScheduledRoleListTests } = importTs(
 const { runOpsInviteFlowTests } = importTs(
   "../src/features/employees/utils/opsInviteFlow.test.ts",
 );
+const { runDateFnsLocaleTests } = importTs("../src/i18n/dateFnsLocale.test.ts");
+const { runTaskDateFormatTests } = importTs(
+  "../src/features/tasks/utils/taskDateFormat.test.ts",
+);
 
 runSimpleTaskWorkflowTests();
 runTaskCardCompleteTests();
@@ -181,6 +185,8 @@ runReadinessFilterTests();
 runTaskKindTests();
 runTaskCreateLevelTests();
 runHandoverTaskTests();
+runDateFnsLocaleTests();
+runTaskDateFormatTests();
 runTaskScheduleTests();
 runTaskDueTimingTests();
 runTaskListSortTests();

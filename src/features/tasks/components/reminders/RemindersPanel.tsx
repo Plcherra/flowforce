@@ -15,13 +15,11 @@ import {
   Repeat,
   Timer,
 } from "lucide-react";
+import { isToday, isTomorrow, isPast } from "date-fns";
 import {
-  format,
-  formatDistanceToNow,
-  isToday,
-  isTomorrow,
-  isPast,
-} from "date-fns";
+  formatTaskDate,
+  formatTaskDistanceToNow,
+} from "@/features/tasks/utils/taskDateFormat";
 import { useReminders } from "@/features/tasks/hooks/useReminders";
 import { useReminderContentTranslations } from "@/features/tasks/hooks/useReminderContentTranslations";
 import { CreateReminderDialog } from "./CreateReminderDialog";
@@ -30,7 +28,8 @@ import { useToast } from "@/hooks/use-toast";
 import { ReminderListSkeleton } from "@/components/loading/TaskSkeletons";
 
 export function RemindersPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language;
   const {
     reminders,
     loading,
@@ -200,9 +199,10 @@ export function RemindersPanel() {
                             <div className="flex items-center space-x-2">
                               {getReminderBadge(reminder.remind_at)}
                               <span className="text-xs text-muted-foreground">
-                                {format(
-                                  new Date(reminder.remind_at),
-                                  "MMM dd, h:mm a",
+                                {formatTaskDate(
+                                  reminder.remind_at,
+                                  language,
+                                  "MMM dd, p",
                                 )}
                               </span>
                               <div className="flex items-center space-x-1">
@@ -281,9 +281,9 @@ export function RemindersPanel() {
                             <div className="flex items-center space-x-2">
                               {getReminderBadge(reminder.remind_at)}
                               <span className="text-xs text-muted-foreground">
-                                {formatDistanceToNow(
-                                  new Date(reminder.remind_at),
-                                  { addSuffix: true },
+                                {formatTaskDistanceToNow(
+                                  reminder.remind_at,
+                                  language,
                                 )}
                               </span>
                               <div className="flex items-center space-x-1">

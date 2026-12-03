@@ -18,17 +18,6 @@ import { useFormContentDisplay } from "@/features/forms/components/FormContentTe
 import type { TaskContentTranslation } from "../taskContentFields";
 import type { DueBadge } from "../types/filters";
 import type { SelectionHandlers } from "../hooks/useTaskSelection";
-import type { TFunction } from "i18next";
-
-function dueBadgeText(t: TFunction, label: string): string {
-  if (label === "Completed") return t("tasks.statusDone");
-  if (label === "Overdue") return t("tasks.overdue");
-  if (label === "Due Soon") return t("tasks.dueSoon");
-  if (label.startsWith("Due ")) {
-    return t("tasks.dueOn", { date: label.slice(4) });
-  }
-  return label;
-}
 
 function assigneeInitials(task: TaskWithRelations): string {
   const profile = task.assignedprofile;
@@ -125,7 +114,7 @@ export function TaskDesktopListRow({
           <>
             {dueLabel}
             {dueBadge && overdue ? (
-              <span className="sr-only">{dueBadgeText(t, dueBadge.label)}</span>
+              <span className="sr-only">{dueBadge.label}</span>
             ) : null}
           </>
         ) : (

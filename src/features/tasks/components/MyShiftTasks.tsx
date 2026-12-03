@@ -273,8 +273,12 @@ function ShiftTaskCard({
   onFillForm?: (formId: string) => void;
   onCompleteTask?: (taskId: string) => void;
 }) {
-  const { t } = useTranslation();
-  const windowLabel = formatTaskWindow(task.startsAt, task.endsAt);
+  const { t, i18n } = useTranslation();
+  const windowLabel = formatTaskWindow(
+    task.startsAt,
+    task.endsAt,
+    i18n.resolvedLanguage || i18n.language,
+  );
   const cancelled = task.status === "cancelled";
   const canMarkDone = shiftTaskMarkDoneAllowed(task.status);
   return (

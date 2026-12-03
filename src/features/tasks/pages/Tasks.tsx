@@ -66,7 +66,8 @@ const FormFillDialog = lazy(() => import("@/features/forms/components/FormFillDi
 type TaskListItem = TaskWithRelations & { id: string };
 
 export default function Tasks() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const taskLanguage = i18n.resolvedLanguage || i18n.language;
   const isMobile = useIsMobile();
   const { can, getSource, isLoading: permissionsLoading } = useCan();
   const customCreateLevel = taskCreateLevel({
@@ -326,7 +327,9 @@ export default function Tasks() {
           onCreateCustom={() => setShowCreateDialog(true)}
           translations={translations}
           getSelectionHandlers={getSelectionHandlers}
-          getDueBadge={(task) => calculateDueBadge(task, shopTimeZone)}
+          getDueBadge={(task) =>
+            calculateDueBadge(task, shopTimeZone, t, taskLanguage)
+          }
           onFillForm={setOpenFormId}
           onComplete={(taskId) => {
             void updateStatus(taskId, "completed");

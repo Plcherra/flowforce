@@ -13,7 +13,10 @@ import {
   Plus,
   User,
 } from "lucide-react";
-import { formatDistanceToNow, format } from "date-fns";
+import {
+  formatTaskDate,
+  formatTaskDistanceToNow,
+} from "@/features/tasks/utils/taskDateFormat";
 import { useTaskTimeline, type TaskActivity } from "@/features/tasks/hooks";
 import { TimelineSkeleton } from "@/components/loading/TaskSkeletons";
 import {
@@ -42,7 +45,11 @@ const getActivityIcon = (activityType: string) => {
   );
 };
 
-function formatMetadata(t: TFunction, activity: TaskActivity): string | null {
+function formatMetadata(
+  t: TFunction,
+  activity: TaskActivity,
+  language: string,
+): string | null {
   const metadata = (activity.metadata ?? {}) as Record<string, unknown>;
 
   if (activity.action_type === "task_status_changed") {
@@ -54,10 +61,10 @@ function formatMetadata(t: TFunction, activity: TaskActivity): string | null {
 
   if (activity.action_type === "task_due_changed") {
     const oldDue = metadata.old_due_date
-      ? format(new Date(metadata.old_due_date as string), "PPP")
+      ? formatTaskDate(metadata.old_due_date as string, language, "PPP")
       : t("tasks.timelineNone");
     const newDue = metadata.new_due_date
-      ? format(new Date(metadata.new_due_date as string), "PPP")
+      ? formatTaskDate(metadata.new_due_date as string, language, "PPP")
       : t("tasks.timelineNone");
     return t("tasks.timelineDueChanged", { from: oldDue, to: newDue });
   }
@@ -75,9 +82,7 @@ function formatMetadata(t: TFunction, activity: TaskActivity): string | null {
   if (activity.action_type === "task_completed") {
     return metadata.completed_at
       ? t("tasks.timelineCompletedWhen", {
-          when: formatDistanceToNow(new Date(metadata.completed_at as string), {
-            addSuffix: true,
-          }),
+          when: formatTaskDistanceToNow(metadata.completed_at as string, language),
         })
       : t("tasks.timelineMarkedDone");
   }
@@ -93,7 +98,8 @@ function formatMetadata(t: TFunction, activity: TaskActivity): string | null {
 }
 
 export function TaskTimeline({ taskId, open }: TaskTimelineProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language;
   const { activities, loading } = useTaskTimeline(taskId, open);
   const hasTimeline = activities.length > 0;
 
@@ -103,9 +109,9 @@ export function TaskTimeline({ taskId, open }: TaskTimelineProps) {
       icon: getActivityIcon(activity.action_type),
       description: activity.description,
       createdAt: activity.created_at,
-      metadata: formatMetadata(t, activity),
+      metadata: formatMetadata(t, activity, language),
     }));
-  }, [activities, t]);
+  }, [activities, language, t]);
 
   if (!taskId) {
     return null;
@@ -137,9 +143,7 @@ export function TaskTimeline({ taskId, open }: TaskTimelineProps) {
                     {item.icon}
                   </span>
                   <div className="mb-1 text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(item.createdAt), {
-                      addSuffix: true,
-                    })}
+                    {formatTaskDistanceToNow(item.createdAt, language)}
                   </div>
                   <p className="text-sm font-medium leading-snug">
                     {item.description}

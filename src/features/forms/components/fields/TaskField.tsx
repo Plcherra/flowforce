@@ -230,7 +230,9 @@ export function TaskField({
               )}
 
               <div className="text-xs text-muted-foreground">
-                {t("tasks.created")} {formatDate(value.created_at)}
+                {t("tasks.createdOn", {
+                  date: formatDate(value.created_at),
+                })}
               </div>
             </div>
           </CardContent>

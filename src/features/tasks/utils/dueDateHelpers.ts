@@ -2,7 +2,8 @@
  * Utility functions for task due dates
  */
 
-import { format, differenceInCalendarDays } from "date-fns";
+import type { TFunction } from "i18next";
+import { differenceInCalendarDays } from "date-fns";
 import type { DueBadge } from "../types/filters";
 import { normalizeStatus } from "./normalization";
 import {
@@ -12,6 +13,7 @@ import {
   shopCalendarYmd,
   type TaskDueShape,
 } from "./taskDueTiming";
+import { formatTaskDate } from "./taskDateFormat";
 
 /**
  * Calculate due badge for a task
@@ -19,6 +21,8 @@ import {
 export function calculateDueBadge(
   task: TaskDueShape & { status?: string | null },
   timeZone: string = DEFAULT_SHOP_TIMEZONE,
+  t: TFunction,
+  language: string,
   now: Date = new Date(),
 ): DueBadge | null {
   if (!task?.due_date && !task?.due_at) return null;
@@ -27,14 +31,14 @@ export function calculateDueBadge(
 
   if (normalizedStatus === "done" || normalizedStatus === "completed") {
     return {
-      label: "Completed",
+      label: t("tasks.statusDone"),
       className: "bg-success-muted text-success",
     };
   }
 
   if (isTaskOverdue(task, timeZone, now)) {
     return {
-      label: "Overdue",
+      label: t("tasks.overdue"),
       className: "bg-destructive/10 text-destructive",
     };
   }
@@ -48,13 +52,15 @@ export function calculateDueBadge(
 
   if (daysRemaining <= 2) {
     return {
-      label: "Due Soon",
+      label: t("tasks.dueSoon"),
       className: "bg-warning-muted text-warning-foreground",
     };
   }
 
   return {
-    label: `Due ${format(dueInstant, "MMM dd")}`,
+    label: t("tasks.dueOn", {
+      date: formatTaskDate(dueInstant, language, "MMM dd"),
+    }),
     className: "bg-muted text-muted-foreground",
   };
 }
