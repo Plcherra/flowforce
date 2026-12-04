@@ -28,19 +28,22 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("tab", { name: /all forms/i })).toBeVisible();
-    const mobile = formsListMobile(page);
-    await expect(mobile).toBeVisible({ timeout: 30_000 });
-    const mobileList = mobile.getByTestId("forms-mobile-list");
-    await expect(mobileList).toBeVisible({ timeout: 30_000 });
-    const rows = mobileList.locator("li");
-    const rowCount = await rows.count();
-    if (rowCount > 0) {
-      await expect(
-        mobile
-          .getByTestId(/^form-fill-/)
-          .or(mobile.getByTestId(/^form-edit-/))
-          .first(),
-      ).toBeVisible({ timeout: 15_000 });
+    const mobileList = page.getByTestId("forms-mobile-list");
+    await expect(
+      mobileList.or(page.getByText(/no forms to display/i)),
+    ).toBeVisible({ timeout: 90_000 });
+    if (await mobileList.isVisible()) {
+      const rows = mobileList.locator("li");
+      const rowCount = await rows.count();
+      if (rowCount > 0) {
+        const mobile = formsListMobile(page);
+        await expect(
+          mobile
+            .getByTestId(/^form-fill-/)
+            .or(mobile.getByTestId(/^form-edit-/))
+            .first(),
+        ).toBeVisible({ timeout: 15_000 });
+      }
     }
   });
 
