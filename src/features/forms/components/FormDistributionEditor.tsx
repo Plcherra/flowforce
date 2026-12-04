@@ -103,7 +103,7 @@ export function FormDistributionEditor({
             onValueChange={(value) => onChange({ ...distribution, storeIds: value ? [value] : [] })}
           >
             <SelectTrigger id="form-store" className="min-h-11" data-testid="form-store">
-              <SelectValue placeholder={t("forms.listStore")} />
+              <SelectValue placeholder={t("forms.selectStore")} />
             </SelectTrigger>
             <SelectContent>
               {stores.map((store) => (

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import FormsSection from "@/features/forms/components/FormsSection";
@@ -9,21 +10,19 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchParams } from "@/lib/router-adapter";
 import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useProfile";
 import { useCan } from "@/hooks/useCan";
 import { submittedFormsHidden } from "@/features/roles/constants/permissionAccessTypes";
 import { useFormViewer } from "@/features/forms/hooks/useFormViewer";
-import {
-  canFillForm,
-  canSeeFormSubmissions,
-  formListedForViewer,
-} from "@/features/forms/utils/formDistribution";
+import { canFillForm, canSeeFormSubmissions } from "@/features/forms/utils/formDistribution";
 import { useForms } from "@/features/forms/hooks/useForms";
 import { useFormListActions } from "@/features/forms/hooks/useFormListActions";
+import { useFormPageSections } from "@/features/forms/hooks/useFormPageSections";
 import { FormDeleteDialog } from "@/features/forms/components/FormDeleteDialog";
+import { FormPublishConfirmDialog } from "@/features/forms/components/FormPublishConfirmDialog";
+import { formsReadinessQueryKey } from "@/features/forms/utils/formsReadinessQuery";
 import { useFormContentTranslations } from "@/features/forms/hooks/useFormContentTranslations";
-import type { FormContentTranslation } from "@/features/forms/formContentFields";
-import type { FormWithMeta } from "@/features/forms/hooks/useForms";
-import { asArray, safeArrayFilter } from "@/utils/reactQueryTypes";
+import { asArray } from "@/utils/reactQueryTypes";
 import ErrorBoundary from "@/components/ui/error-boundary";
 import { PageAsyncWrapper } from "@/components/ui/async-wrapper";
 
@@ -48,35 +47,11 @@ type BuilderFallback = {
   description?: string | null;
 } | null;
 
-type FormSectionConfig = {
-  key: "my" | "team" | "archived";
-  title: string;
-  forms: FormWithMeta[];
-  emptyMessage: string;
-};
-
-const matchesQuery = (
-  form: FormWithMeta,
-  query: string,
-  translation?: FormContentTranslation | null,
-) => {
-  if (!query) return true;
-  const searchable = [
-    form.title,
-    form.description,
-    translation?.title,
-    translation?.description,
-    form.department?.name,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return searchable.includes(query.toLowerCase());
-};
-
 export default function Forms() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { profile } = useProfile();
   const { can: canUse, getSource } = useCan();
   const canReadOtherForms =
     canUse("forms.submissions.read") ||
@@ -104,7 +79,7 @@ export default function Forms() {
   const [fillFormId, setFillFormId] = useState<string | null>(null);
   const [submissionsFormId, setSubmissionsFormId] = useState<string | null>(null);
   const [discardEmptyId, setDiscardEmptyId] = useState<string | null>(null);
-  const listActions = useFormListActions();
+  const listActions = useFormListActions(forms);
   const [searchParams] = useSearchParams();
   const requestedFormId = searchParams.get("form");
   const openedFormRef = useRef<string | null>(null);
@@ -116,101 +91,29 @@ export default function Forms() {
   const statusTabs: StatusFilter[] = ["all", "published", "draft", "archived"];
   const isRefreshing = isFetching && !isInitialLoading;
 
-  const sections = useMemo<FormSectionConfig[]>(() => {
-    const now = new Date();
-    const trimmedQuery = query.trim();
-    if (statusFilter === "archived") {
-      const archivedForms = safeArrayFilter(
-        forms,
-        (form) =>
-          form.status === "archived" &&
-          matchesQuery(form, trimmedQuery, translations.get(form.id)) &&
-          formListedForViewer(form, viewer, now, {
-            hideOthers: hideOtherSubmissions,
-          }),
-      );
-      return [
-        {
-          key: "archived",
-          title: t("forms.archivedForms"),
-          forms: archivedForms,
-          emptyMessage: t("forms.noArchivedForms"),
-        },
-      ];
-    }
-
-    const activeForms = safeArrayFilter(forms, (form) => {
-      if (form.status === "archived") {
-        return false;
-      }
-      if (statusFilter !== "all" && form.status !== statusFilter) {
-        return false;
-      }
-      return matchesQuery(form, trimmedQuery, translations.get(form.id));
-    });
-
-    const myForms = safeArrayFilter(
-      activeForms,
-      (form) => form.created_by === user?.id,
-    );
-    const otherForms = safeArrayFilter(activeForms, (form) => {
-      if (form.created_by === user?.id) return false;
-      if (!hideOtherSubmissions && viewer.canManage) return true;
-      if (hideOtherSubmissions) return canFillForm(form, viewer, now);
-      return formListedForViewer(form, viewer, now);
-    });
-
-    const activeSections: FormSectionConfig[] = [
-      {
-        key: "my",
-        title: t("forms.myForms"),
-        forms: myForms,
-        emptyMessage: canCreateForms
-          ? t("forms.youHaveNoFormsYet")
-          : t("forms.noFormsAvailable"),
-      },
-    ];
-    if (!hideOtherSubmissions || canSubmitForms) {
-      activeSections.push({
-        key: "team",
-        title: hideOtherSubmissions ? t("forms.toFill") : t("forms.teamForms"),
-        forms: otherForms,
-        emptyMessage: hideOtherSubmissions
-          ? t("forms.noFormsToFill")
-          : t("forms.noSharedFormsYet"),
-      });
-    }
-
-    if (statusFilter === "all") {
-      const archivedForms = forms.filter(
-        (form) =>
-          form.status === "archived" &&
-          matchesQuery(form, trimmedQuery, translations.get(form.id)) &&
-          formListedForViewer(form, viewer, now, {
-            hideOthers: hideOtherSubmissions,
-          }),
-      );
-      activeSections.push({
-        key: "archived",
-        title: t("forms.archivedForms"),
-        forms: archivedForms,
-        emptyMessage: t("forms.noArchivedForms"),
-      });
-    }
-
-    return activeSections;
-  }, [
+  const sections = useFormPageSections({
     forms,
     statusFilter,
     query,
     translations,
-    user?.id,
+    userId: user?.id,
     canCreateForms,
     canSubmitForms,
     hideOtherSubmissions,
     viewer,
-    t,
-  ]);
+  });
+
+  const companyId = profile?.companyId ?? profile?.company_id ?? null;
+  const invalidateReadiness = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: formsReadinessQueryKey(companyId, forms.map((form) => form.id)),
+    });
+  }, [companyId, forms, queryClient]);
+
+  const handleFormSaved = useCallback(() => {
+    void refetchForms();
+    invalidateReadiness();
+  }, [invalidateReadiness, refetchForms]);
 
   const builderForm = builderFormId
     ? asArray(forms).find((form) => form.id === builderFormId)
@@ -268,14 +171,16 @@ export default function Forms() {
       loadingTitle={t("forms.loadingForms")}
       loadingDescription={t("forms.preparingForms")}
     >
-      <div className="w-full min-w-0 space-y-3 px-1 py-3 sm:px-2" data-testid="forms-page">
-        <div className="sticky top-0 z-20 flex flex-col gap-2 bg-background/95 py-1 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
-          <div>
+      <div className="w-full min-w-0 space-y-3 px-3 py-3 sm:px-4" data-testid="forms-page">
+        <div className="sticky top-0 z-20 flex flex-col gap-2 border-b border-border/60 bg-background py-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <h1 className="text-xl font-semibold text-foreground">{t("common.forms")}</h1>
             <p className="text-sm text-muted-foreground">
-              {t("forms.createAndManageDataCollectionForms")}</p>
-            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-              {t("forms.fillVersusManage")}</p>
+              {t("forms.createAndManageDataCollectionForms")}
+            </p>
+            <p className="mt-1 hidden max-w-3xl text-sm text-muted-foreground sm:block">
+              {t("forms.fillVersusManage")}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-full max-w-xs space-y-1">
@@ -322,11 +227,7 @@ export default function Forms() {
         </div>
 
         {canManageForms ? (
-          <FormsReadinessPanel
-            forms={forms}
-            canCreateForms={canCreateForms}
-            onCreateForm={() => setCreateDialogOpen(true)}
-          />
+          <FormsReadinessPanel forms={forms} companyId={companyId} />
         ) : null}
 
         <Tabs
@@ -373,7 +274,7 @@ export default function Forms() {
                       onDelete={
                         canUse("manageForms") ? listActions.setDeleteId : undefined
                       }
-                      onPublish={(formId) => void listActions.publishForm(formId)}
+                      onPublish={listActions.requestPublish}
                       onArchive={(formId) => void listActions.archiveForm(formId)}
                       onRestore={(formId) => void listActions.restoreForm(formId)}
                       onViewSubmissions={setSubmissionsFormId}
@@ -450,6 +351,7 @@ export default function Forms() {
                 initialDescription={builderInitialDescription}
                 initialSettings={builderForm?.settings}
                 discardIfEmpty={discardEmptyId === builderFormId}
+                onFormSaved={handleFormSaved}
               />
             </ErrorBoundary>
           </Suspense>
@@ -468,10 +370,26 @@ export default function Forms() {
         <FormDeleteDialog
           open={Boolean(listActions.deleteId)}
           pending={listActions.pending}
+          submissionCount={listActions.deleteTarget?.submissions_count ?? 0}
           onOpenChange={(open) => {
             if (!open) listActions.setDeleteId(null);
           }}
           onConfirm={() => void listActions.confirmDelete()}
+        />
+        <FormPublishConfirmDialog
+          open={Boolean(listActions.publishId)}
+          pending={listActions.pending}
+          formTitle={
+            listActions.publishTarget?.title?.trim() || t("forms.newForm")
+          }
+          onOpenChange={(open) => {
+            if (!open) listActions.setPublishId(null);
+          }}
+          onConfirm={() => {
+            if (listActions.publishId) {
+              void listActions.publishForm(listActions.publishId);
+            }
+          }}
         />
         {fillFormId && (
           <Suspense fallback={null}>

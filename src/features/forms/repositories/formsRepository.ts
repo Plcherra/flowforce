@@ -16,6 +16,7 @@ import {
 import { scheduleFormContentTranslation } from "@/features/forms/scheduleFormContent";
 import { scheduleFormFieldTranslation } from "@/features/forms/scheduleFormField";
 import { parseFormFieldRows } from "@/features/forms/utils/formFieldRows";
+import { submissionTimestampForInsert } from "@/features/forms/utils/submissionTimestamp";
 import { attachSubmissionProfiles, submissionRowForParse } from "./submissionProfiles";
 
 const jsonSchema: z.ZodType<Json> = z.lazy(() =>
@@ -459,9 +460,12 @@ export async function insertFormSubmission(
   payload: TablesInsert<"form_submissions">,
 ): Promise<FormSubmissionRow> {
   await ensureCompanyScope(companyId);
+  const submittedAt = submissionTimestampForInsert(
+    typeof payload.submitted_at === "string" ? payload.submitted_at : null,
+  );
   const { data, error } = await supabase
     .from("form_submissions")
-    .insert({ ...payload, company_id: companyId })
+    .insert({ ...payload, company_id: companyId, submitted_at: submittedAt })
     .select("*")
     .single();
   if (error) {

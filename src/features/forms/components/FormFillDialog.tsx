@@ -31,9 +31,9 @@ import { WizardTopBar } from "./wizard";
 import { FormFillList } from "./FormFillList";
 import { useFormContentDisplay } from "./FormContentText";
 import type { FormContentTranslation } from "@/features/forms/formContentFields";
-import { handoverTaskDraft } from "../utils/handoverTask";
-import { supabase } from "@/integrations/supabase/client";
-import { draftsForSubmission, listIssueKeyFromLinks, newListIssueDrafts } from "@/features/tasks/utils/listIssueInsert";
+import { showShiftFillExtras } from "../utils/showShiftFillExtras";
+import { scrollToFirstFormError } from "../utils/formFillScrollToError";
+import { runFormFillPostSubmit } from "../utils/formFillPostSubmit";
 import { taskCreateLevel } from "@/features/tasks/utils/taskCreateLevel";
 import { taskCreateKeysAreSet } from "@/features/tasks/utils/taskCreateAccess";
 import type { ValidationRules } from "../types/formFill";
@@ -87,9 +87,11 @@ export default function FormFillDialog({
     translation,
   });
 
+  const shiftFillExtras = showShiftFillExtras(hydratedForm?.settings);
+
   const form = useForm<FormSubmissionData>({
     defaultValues: {},
-    mode: "onBlur",
+    mode: "onSubmit",
   });
   const [visibleFields, setVisibleFields] = useState<Set<string>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -248,14 +250,18 @@ export default function FormFillDialog({
     setIsSubmitting(true);
     try {
       const flaggedAnswers: FormSubmissionData = { ...values };
-      for (const fieldId of flaggedFieldIds) {
-        flaggedAnswers[fieldId] = { value: values[fieldId], flagged: true };
+      if (shiftFillExtras) {
+        for (const fieldId of flaggedFieldIds) {
+          flaggedAnswers[fieldId] = { value: values[fieldId], flagged: true };
+        }
       }
       const { data, error: submitError, offline } = await submitForm(
         resolvedFormId,
         {
           ...flaggedAnswers,
-          additional_information: handoverNote.trim(),
+          ...(shiftFillExtras
+            ? { additional_information: handoverNote.trim() }
+            : {}),
         },
         orderedFields.map((field) => ({
           id: field.id,
@@ -274,79 +280,18 @@ export default function FormFillDialog({
       }
       setSubmissionId(data?.id ?? null);
 
-      let taskFailed = false;
-      if (user) {
-        try {
-          const { data: existing, error: existingError } = await supabase
-            .from("tasks")
-            .select("links")
-            .eq("source", "form")
-            .filter("links->>form_id", "eq", resolvedFormId);
-          if (existingError) throw existingError;
-          const issueDrafts = newListIssueDrafts(
-            draftsForSubmission({
-              formId: resolvedFormId,
-              formTitle: hydratedForm?.title,
-              userId: user.id,
-              fields: orderedFields,
-              answers: flaggedAnswers,
-            }),
-            (existing ?? [])
-              .map((row) => listIssueKeyFromLinks(row.links))
-              .filter((key): key is string => Boolean(key)),
-          );
-          for (const issue of issueDrafts) {
-            const created = await createTask({
-              title: issue.title,
-              description: issue.description,
-              status: issue.status,
-              source: issue.source,
-              priority: issue.priority,
-              due_date: issue.due_date,
-              assigned_to: issue.assigned_to,
-              links: issue.links,
-              created_by: user.id,
-            });
-            if (created.error) taskFailed = true;
-          }
-        } catch (taskError) {
-          taskFailed = true;
-          logger.error("List issue tasks were not created", {
-            error: taskError,
-            tags: ["error"],
-          });
-        }
-      }
-      const draft =
-        makeHandoverTask && canMakeHandoverTask && user
-          ? handoverTaskDraft({
-              note: handoverNote,
-              formId: resolvedFormId,
-              userId: user.id,
-            })
-          : null;
-      if (draft) {
-        try {
-          const created = await createTask({
-            title: draft.title,
-            description: draft.description,
-            status: draft.status,
-            source: draft.source,
-            priority: draft.priority,
-            due_date: draft.due_date,
-            assigned_to: draft.assigned_to,
-            links: draft.links,
-            created_by: user.id,
-          });
-          taskFailed = Boolean(created.error);
-        } catch (taskError) {
-          taskFailed = true;
-          logger.error("Handover task was not created", {
-            error: taskError,
-            tags: ["error"],
-          });
-        }
-      }
+      const taskFailed = await runFormFillPostSubmit({
+        shiftFillExtras,
+        user,
+        resolvedFormId,
+        hydratedFormTitle: hydratedForm?.title,
+        orderedFields,
+        flaggedAnswers,
+        makeHandoverTask,
+        canMakeHandoverTask,
+        handoverNote,
+        createTask,
+      });
 
       toast(
         offline
@@ -366,6 +311,9 @@ export default function FormFillDialog({
               },
       );
       onSubmitted?.();
+      if (!offline) {
+        onOpenChange(false);
+      }
     } catch (err) {
       toast({
         title: t("forms.submissionFailed"),
@@ -376,6 +324,13 @@ export default function FormFillDialog({
     } finally {
       setIsSubmitting(false);
     }
+  }, (errors) => {
+    toast({
+      title: t("forms.fillValidationTitle"),
+      description: t("forms.fillValidationHelp"),
+      variant: "destructive",
+    });
+    scrollToFirstFormError(errors);
   });
 
   const reviewFields = useMemo(
@@ -494,7 +449,6 @@ export default function FormFillDialog({
 
     return (
       <FormFillList
-        title={content.title || t("forms.formResponse")}
         description={content.description}
         fields={visibleOrderedFields}
         form={form}
@@ -514,6 +468,7 @@ export default function FormFillDialog({
         onMakeHandoverTask={setMakeHandoverTask}
         canMakeHandoverTask={canMakeHandoverTask}
         onExport={handleExport}
+        showShiftExtras={shiftFillExtras}
       />
     );
   };

@@ -23,6 +23,14 @@ export function runFormLifecycleTests() {
     shouldDiscardEmptyDraft({ discardIfEmpty: false, savedFieldCount: 0 }),
     false,
   );
+  assert.equal(
+    shouldDiscardEmptyDraft({
+      discardIfEmpty: true,
+      savedFieldCount: 0,
+      currentFieldCount: 2,
+    }),
+    false,
+  );
 
   const choices = attachableShiftForms([
     { id: "draft", title: "Event Registration", status: "draft" },

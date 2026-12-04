@@ -100,7 +100,6 @@ export function FormsFlowPreview({ screen }: { screen: "fill" | "empty" | "error
           }}
         >
           <FormFillList
-            title={t("forms.fillFormTitle")}
             description={t("forms.fillFormHelp")}
             fields={fields}
             form={form}
@@ -114,6 +113,7 @@ export function FormsFlowPreview({ screen }: { screen: "fill" | "empty" | "error
             onMakeHandoverTask={() => undefined}
             canMakeHandoverTask={false}
             onExport={() => undefined}
+            showShiftExtras={false}
           />
         </form>
       </Form>

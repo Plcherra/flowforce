@@ -23,6 +23,7 @@ import {
   submissionIsFile,
 } from "@/features/forms/utils/submissionValue";
 import { submissionLoadState } from "@/features/forms/utils/submissionLoadState";
+import { formatSubmissionTimestamp } from "@/features/forms/utils/submissionTimestamp";
 import { FormSubmissionsEmpty } from "./FormSubmissionsEmpty";
 
 interface FormSubmissionsDialogProps {
@@ -36,7 +37,7 @@ export default function FormSubmissionsDialog({
   onOpenChange,
   formId,
 }: FormSubmissionsDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { getFormSubmissions, getFormFields } = useForms();
   const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
   const [fields, setFields] = useState<FormField[]>([]);
@@ -105,7 +106,11 @@ export default function FormSubmissionsDialog({
         : t("forms.anonymous");
 
       const row = [
-        new Date(submission.submitted_at).toLocaleString(),
+        formatSubmissionTimestamp(
+          submission.submitted_at,
+          i18n.resolvedLanguage || i18n.language,
+          t("forms.submissionTimeUnavailable"),
+        ),
         submitterName,
         ...fields.map((field) =>
           submissionCsvCell(field.field_type, submission.submissiondata[field.id], {
@@ -139,16 +144,22 @@ export default function FormSubmissionsDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="flex max-h-[min(40rem,calc(100dvh-2rem))] w-[min(56rem,calc(100vw-1.5rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[56rem]" data-testid="form-submissions-dialog">
-          <DialogHeader className="shrink-0 space-y-2 border-b px-4 py-3 pr-12">
-            <div className="flex justify-between items-center">
-              <DialogTitle>{t("forms.formSubmissions")}</DialogTitle>
-              <div className="flex gap-2">
-                <Button onClick={() => setFillDialogOpen(true)}>
+          <DialogHeader className="shrink-0 space-y-2 border-b px-4 py-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <DialogTitle className="pr-8">{t("forms.formSubmissions")}</DialogTitle>
+              <div className="flex flex-wrap gap-2 sm:justify-end">
+                <Button size="sm" onClick={() => setFillDialogOpen(true)}>
                   {t("forms.fillForm")}</Button>
                 {submissions.length > 0 && (
-                  <Button variant="outline" onClick={exportToCSV} data-testid="form-submissions-export">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={exportToCSV}
+                    data-testid="form-submissions-export"
+                  >
                     <Download className="h-4 w-4 mr-2" />
-                    {t("forms.exportCsv")}</Button>
+                    {t("forms.exportCsv")}
+                  </Button>
                 )}
               </div>
             </div>
@@ -202,7 +213,11 @@ export default function FormSubmissionsDialog({
                           </div>
                           <div className="flex items-center gap-1">
                             <Calendar className="h-4 w-4" />
-                            {new Date(submission.submitted_at).toLocaleString()}
+                            {formatSubmissionTimestamp(
+                              submission.submitted_at,
+                              i18n.resolvedLanguage || i18n.language,
+                              t("forms.submissionTimeUnavailable"),
+                            )}
                           </div>
                         </div>
                       </div>

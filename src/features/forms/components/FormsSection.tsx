@@ -28,6 +28,8 @@ import {
   readFormDistribution,
 } from "@/features/forms/utils/formDistribution";
 import { formatDateTime } from "@/features/forms/components/form-utils";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { FormsMobileList } from "@/features/forms/components/FormsMobileList";
 
 interface FormsSectionProps {
   title: string;
@@ -67,6 +69,8 @@ export function FormsSection({
   onViewSubmissions,
 }: FormsSectionProps) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language;
+  const isMobile = useIsMobile();
   const skeletonRows = Array.from({ length: 3 });
   const showActions = Boolean(canEdit || onViewSubmissions || onFill);
 
@@ -125,6 +129,21 @@ export function FormsSection({
           <div className="p-6 text-sm text-muted-foreground">
             {emptyMessage ?? t("forms.noFormsToDisplay")}
           </div>
+        ) : isMobile ? (
+          <FormsMobileList
+            forms={forms}
+            translations={translations}
+            canEdit={canEdit}
+            onFill={onFill}
+            canFill={canFill}
+            canViewSubmissions={canViewSubmissions}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onPublish={onPublish}
+            onArchive={onArchive}
+            onRestore={onRestore}
+            onViewSubmissions={onViewSubmissions}
+          />
         ) : (
           <div className={`relative ${formsTableScroller}`}>
             {refreshing && (
@@ -211,9 +230,9 @@ export function FormsSection({
                         )}
                       </Badge>
                     </TableCell>
-                    <TableCell>{formatDate(form.created_at)}</TableCell>
+                    <TableCell>{formatDate(form.created_at, locale)}</TableCell>
                     <TableCell>
-                      {formatDate(form.updated_at || form.created_at)}
+                      {formatDate(form.updated_at || form.created_at, locale)}
                     </TableCell>
                     <TableCell>{getOwnerName(form, t("forms.unassigned"))}</TableCell>
                     {showActions ? <TableCell>

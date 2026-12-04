@@ -136,6 +136,7 @@ const { runPeoplePickerFilterTests } = importTs(
 const { runFormLifecycleTests } = importTs(
   "../src/features/forms/utils/formLifecycle.test.ts",
 );
+importTs("../src/features/forms/utils/submissionTimestamp.test.ts");
 const { runFormFieldRowTests } = importTs(
   "../src/features/forms/utils/formFieldRows.test.ts",
 );

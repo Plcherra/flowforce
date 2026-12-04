@@ -1,39 +1,24 @@
 import { useTranslation } from "react-i18next";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  ClipboardCheck,
-  FilePenLine,
-  FileText,
-  Layers,
-  Paperclip,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertTriangle, ChevronDown, Layers, Paperclip, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
 import type { FormWithMeta } from "@/features/forms/hooks/useForms";
-import { useProfile } from "@/hooks/useProfile";
 import {
   buildFormsReadinessSummary,
   type FormFieldReadinessRow,
   type FormReviewerRuleRow,
   type FormSubmissionReviewerRow,
 } from "@/features/forms/utils/formsReadiness";
-
-interface FormsReadinessPanelProps {
-  forms: FormWithMeta[];
-  canCreateForms: boolean;
-  onCreateForm: () => void;
-}
+import { formsReadinessQueryKey } from "@/features/forms/utils/formsReadinessQuery";
+import { supabase } from "@/integrations/supabase/client";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 
 const reviewTone: Record<string, string> = {
   critical: "border-destructive/40 bg-destructive/10 text-destructive",
-  warning:
-    "border-warning/40 bg-warning-muted text-warning-foreground",
+  warning: "border-warning/40 bg-warning-muted text-warning-foreground",
   info: "border-primary/40 bg-primary/10 text-primary",
 };
 
@@ -83,16 +68,18 @@ function normalizeSubmissionReviewerRows(
 
 export function FormsReadinessPanel({
   forms,
-  canCreateForms,
-  onCreateForm,
-}: FormsReadinessPanelProps) {
+  companyId,
+}: {
+  forms: FormWithMeta[];
+  companyId: string | null;
+}) {
   const { t } = useTranslation();
-  const { profile } = useProfile();
-  const companyId = profile?.companyId ?? profile?.company_id ?? null;
+  const isMobile = useIsMobile();
+  const [expanded, setExpanded] = useState(false);
   const formIds = useMemo(() => forms.map((form) => form.id), [forms]);
 
   const readinessQuery = useQuery({
-    queryKey: ["forms-readiness", companyId, formIds.join(",")],
+    queryKey: formsReadinessQueryKey(companyId, formIds),
     enabled: Boolean(companyId),
     queryFn: async () => {
       const fieldsQuery =
@@ -144,129 +131,100 @@ export function FormsReadinessPanel({
     [forms, readinessQuery.data],
   );
 
-  const cards = [
-    {
-      label: t("forms.readinessPublished"),
-      value: summary.publishedForms,
-      detail: t("forms.readinessDrafts", { count: summary.draftForms }),
-      icon: FileText,
-    },
-    {
-      label: t("forms.readinessSubmissions"),
-      value: summary.totalSubmissions,
-      detail: t("forms.readinessPendingReviews", { count: summary.pendingReviews }),
-      icon: ClipboardCheck,
-    },
-    {
-      label: t("forms.readinessFields"),
-      value: readinessQuery.isLoading ? "…" : summary.requiredFields,
-      detail: t("forms.readinessFormsEmpty", { count: summary.formsWithoutFields }),
-      icon: FilePenLine,
-    },
-    {
-      label: t("forms.readinessAdvanced"),
-      value: summary.advancedFieldCoverage,
-      detail: t("forms.readinessAdvancedDetail"),
-      icon: Layers,
-    },
-    {
-      label: t("forms.readinessFiles"),
-      value: summary.mediaFieldCoverage,
-      detail: t("forms.readinessFilesDetail"),
-      icon: Paperclip,
-    },
-    {
-      label: t("forms.readinessReviewRules"),
-      value: summary.publishedForms - summary.formsWithoutReviewers,
-      detail: t("forms.readinessRulesCount", {
-        count: summary.publishedForms - summary.formsWithoutReviewers,
-      }),
-      icon: ShieldCheck,
-    },
+  const headline = [
+    `${t("forms.readinessPublished")} ${summary.publishedForms}`,
+    `${t("forms.readinessSubmissions")} ${summary.totalSubmissions}`,
+    `${t("forms.readinessRequiredFields")} ${
+      readinessQuery.isLoading ? "…" : summary.requiredFields
+    }`,
   ];
 
+  const showDetails = !isMobile || expanded;
+
   return (
-    <Card className="border-border/70 bg-background/95 shadow-sm">
-      <CardHeader className="space-y-1 px-4 py-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-base">{t("forms.formsReadiness")}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {t("forms.builderSubmissionsAdvancedFieldsAndReviewCoverageInOneView")}</p>
+    <section
+      className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2 sm:px-4"
+      data-testid="forms-readiness-panel"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{t("forms.formsReadiness")}</p>
+          <p className="truncate text-xs text-muted-foreground">{headline.join(" · ")}</p>
+        </div>
+        {isMobile ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 shrink-0 gap-1 px-2"
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {t("forms.readinessDetails")}
+            <ChevronDown
+              className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")}
+            />
+          </Button>
+        ) : null}
+      </div>
+
+      {showDetails ? (
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          <div className="rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs">
+            <Layers className="mb-1 h-3.5 w-3.5 text-muted-foreground" />
+            <p className="font-medium">{t("forms.readinessAdvanced")}</p>
+            <p className="text-base font-semibold">{summary.advancedFieldCoverage}</p>
           </div>
-          {canCreateForms && (
-            <Button type="button" onClick={onCreateForm}>
-              {t("forms.newForm")}</Button>
-          )}
+          <div className="rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs">
+            <Paperclip className="mb-1 h-3.5 w-3.5 text-muted-foreground" />
+            <p className="font-medium">{t("forms.readinessFiles")}</p>
+            <p className="text-base font-semibold">{summary.mediaFieldCoverage}</p>
+          </div>
+          <div className="rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs">
+            <ShieldCheck className="mb-1 h-3.5 w-3.5 text-muted-foreground" />
+            <p className="font-medium">{t("forms.readinessReviewRules")}</p>
+            <p className="text-base font-semibold">
+              {summary.publishedForms - summary.formsWithoutReviewers}
+            </p>
+          </div>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-2 px-4 pb-3">
-        <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
-          {cards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                className="rounded-md border border-border/70 bg-muted/30 px-2 py-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium uppercase text-muted-foreground">
-                    {item.label}
-                  </p>
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <p className="text-lg font-semibold leading-tight text-foreground">
-                  {item.value}
-                </p>
-                <p className="text-xs text-muted-foreground">{item.detail}</p>
-              </div>
-            );
-          })}
-        </div>
+      ) : null}
 
-        {readinessQuery.error && (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>{t("forms.unableToLoadFormReadinessDetails")}</AlertTitle>
-            <AlertDescription>
-              {t("forms.formListLoadedButFieldReviewMetadataCouldNotBeChecked")}</AlertDescription>
-          </Alert>
-        )}
+      {readinessQuery.error ? (
+        <Alert variant="destructive" className="mt-2 py-2">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>{t("forms.unableToLoadFormReadinessDetails")}</AlertTitle>
+          <AlertDescription>
+            {t("forms.formListLoadedButFieldReviewMetadataCouldNotBeChecked")}
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
-        {summary.reviewItems.length > 0 ? (
-          <Alert>
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>{t("forms.formReviewNeeded")}</AlertTitle>
-            <AlertDescription>
-              <div className="mt-3 grid gap-2 md:grid-cols-2">
-                {summary.reviewItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`rounded-md border px-3 py-2 text-sm ${reviewTone[item.severity]}`}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{t(item.labelKey)}</span>
-                      <Badge variant="outline" className="text-[10px]">
-                        {t(
-                          item.severity === "critical"
-                            ? "forms.severityCritical"
-                            : item.severity === "warning"
-                              ? "forms.severityWarning"
-                              : "forms.severityInfo",
-                        )}
-                      </Badge>
-                    </span>
-                    <span className="mt-1 block truncate">{item.detail}</span>
-                  </div>
-                ))}
-              </div>
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <div className="rounded-lg border border-success/40 bg-success-muted p-3 text-sm text-success">
-            {t("forms.publishedFormsHaveFieldsReviewCoverageAndNoImmediateSubmissionBlockers")}</div>
-        )}
-      </CardContent>
-    </Card>
+      {summary.reviewItems.length > 0 ? (
+        <Alert className="mt-2 py-2">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>{t("forms.formReviewNeeded")}</AlertTitle>
+          <AlertDescription>
+            <ul className="mt-2 space-y-1 text-sm">
+              {summary.reviewItems.slice(0, isMobile ? 2 : 4).map((item) => (
+                <li
+                  key={item.id}
+                  className={cn(
+                    "rounded-md border px-2 py-1",
+                    reviewTone[item.severity] ?? reviewTone.info,
+                  )}
+                >
+                  <span className="font-medium">{t(item.labelKey)}</span>
+                  <span className="ml-1">{item.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <p className="mt-2 text-xs text-success">
+          {t("forms.publishedFormsHaveFieldsReviewCoverageAndNoImmediateSubmissionBlockers")}
+        </p>
+      )}
+    </section>
   );
 }

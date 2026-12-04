@@ -6,19 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { FormAdvancedTools } from "@/features/forms/components/builder/FormAdvancedTools";
+import { FormQuestionTypePicker } from "@/features/forms/components/builder/FormQuestionTypePicker";
 import { editorFieldTypeOptions } from "@/features/forms/utils/formFieldCatalog";
 import { useFormSchemaStore } from "@/stores/useFormSchemaStore";
 import type { FormFieldType } from "@/types/forms";
 import { cn } from "@/lib/utils";
-
-const PRIMARY: FormFieldType[] = [
-  "checkbox",
-  "text",
-  "number",
-  "select",
-  "image_upload",
-  "signature",
-];
 
 const OPTION_TYPES = new Set<FormFieldType>(["select", "radio", "checkbox"]);
 
@@ -36,7 +28,6 @@ export function FormQuestionsStep() {
   const removeField = useFormSchemaStore((state) => state.removeField);
   const reorderField = useFormSchemaStore((state) => state.reorderField);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [more, setMore] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const dragFrom = useRef<{ sectionId: string; index: number } | null>(null);
 
@@ -50,70 +41,30 @@ export function FormQuestionsStep() {
     section.fields.map((field, index) => ({ section, field, index })),
   );
   const sectionId = schema.sections[0]?.id ?? "";
-  const extraTypes = editorFieldTypeOptions
-    .map((item) => item.value)
-    .filter((type) => !PRIMARY.includes(type));
-
   const addQuestion = (type: FormFieldType) => {
     if (!sectionId) return;
+    const options =
+      type === "checkbox"
+        ? [t("forms.checkboxAgreeDefault")]
+        : OPTION_TYPES.has(type)
+          ? [t("forms.option1")]
+          : [];
     addField(sectionId, {
       type,
-      label: t("forms.newField"),
-      options: OPTION_TYPES.has(type) ? [t("forms.option1")] : [],
+      label: type === "checkbox" ? t("forms.checkboxFieldDefault") : t("forms.newField"),
+      options,
     });
     setPickerOpen(false);
-    setMore(false);
   };
 
   return (
     <section className="mx-auto w-full max-w-xl space-y-4" data-testid="form-builder-step-questions">
       <h2 className="text-xl font-semibold">{t("forms.builderQuestions")}</h2>
       {pickerOpen ? (
-        <div className="space-y-3" data-testid="form-question-picker">
-          <h3 className="text-base font-medium">{t("forms.questionPickerTitle")}</h3>
-          <div className="grid grid-cols-2 gap-2">
-            {PRIMARY.map((type) => (
-              <Button
-                key={type}
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                data-testid={`form-question-type-${type}`}
-                onClick={() => addQuestion(type)}
-              >
-                {t(typeLabelKey(type))}
-              </Button>
-            ))}
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11"
-            data-testid="form-question-more"
-            onClick={() => setMore((value) => !value)}
-          >
-            {t("forms.moreQuestions")}
-          </Button>
-          {more ? (
-            <div className="grid grid-cols-2 gap-2">
-              {extraTypes.map((type) => (
-                <Button
-                  key={type}
-                  type="button"
-                  variant="outline"
-                  className="min-h-11"
-                  data-testid={`form-question-type-${type}`}
-                  onClick={() => addQuestion(type)}
-                >
-                  {t(typeLabelKey(type))}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => setPickerOpen(false)}>
-            {t("common.cancel")}
-          </Button>
-        </div>
+        <FormQuestionTypePicker
+          onPick={addQuestion}
+          onCancel={() => setPickerOpen(false)}
+        />
       ) : (
         <>
           {rows.length === 0 ? (

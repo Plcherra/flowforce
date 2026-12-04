@@ -2,19 +2,28 @@ import type { FormWithMeta } from "@/features/forms/hooks/useForms";
 
 export const safeLower = (value?: string | null) => value?.toLowerCase() ?? "";
 
-export const formatDate = (value?: string | null) => {
+export const formatLocaleDate = (
+  value?: string | null,
+  locale?: string,
+) => {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(locale);
 };
 
-export const formatDateTime = (value?: string | null) => {
+/** @deprecated Prefer formatLocaleDate with an explicit locale */
+export const formatDate = (value?: string | null, locale?: string) =>
+  formatLocaleDate(value, locale);
+
+export const formatDateTime = (value?: string | null, locale?: string) => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString();
+  return date.toLocaleString(locale);
 };
+
+export { formatSubmissionTimestamp } from "@/features/forms/utils/submissionTimestamp";
 
 export const getOwnerName = (form: FormWithMeta, missingLabel: string) => {
   const first = form.createdprofile?.first_name ?? "";

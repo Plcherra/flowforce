@@ -39,6 +39,8 @@ import {
   type FormDistribution,
 } from "@/features/forms/utils/formDistribution";
 import { cn } from "@/lib/utils";
+import { FormBuilderFooter } from "@/features/forms/components/FormBuilderFooter";
+import { formsReadinessQueryKey } from "@/features/forms/utils/formsReadinessQuery";
 
 interface FormBuilderDialogProps {
   open: boolean;
@@ -48,6 +50,7 @@ interface FormBuilderDialogProps {
   initialDescription?: string;
   initialSettings?: unknown;
   discardIfEmpty?: boolean;
+  onFormSaved?: () => void;
 }
 
 const randomId = () => {
@@ -68,6 +71,7 @@ export default function FormBuilderDialog({
   initialDescription = "",
   initialSettings,
   discardIfEmpty = false,
+  onFormSaved,
 }: FormBuilderDialogProps) {
   const { t, i18n } = useTranslation();
   const { getFormFields, saveFormFields } = useForms();
@@ -214,11 +218,15 @@ export default function FormBuilderDialog({
     if (nextOpen) return;
     void (async () => {
       const companyId = profile?.companyId ?? profile?.company_id ?? null;
+      const currentFieldCount =
+        useFormSchemaStore.getState().schema?.sections.flatMap((section) => section.fields)
+          .length ?? 0;
       if (
         companyId &&
         shouldDiscardEmptyDraft({
           discardIfEmpty,
           savedFieldCount: savedFieldCountRef.current,
+          currentFieldCount,
         })
       ) {
         await deleteFormRow(companyId, formId).catch(() => undefined);
@@ -381,6 +389,10 @@ export default function FormBuilderDialog({
 
       savedFieldCountRef.current = fields.length;
       await queryClient.invalidateQueries({ queryKey: ["form-fields"] });
+      await queryClient.invalidateQueries({
+        queryKey: formsReadinessQueryKey(companyId, [formId]),
+      });
+      onFormSaved?.();
       toast({
         title: mode === "published" ? t("forms.formPublished") : t("forms.formSaved"),
         description: mode === "published" ? t("forms.formPublishedHelp") : t("forms.formSavedHelp"),
@@ -517,46 +529,17 @@ export default function FormBuilderDialog({
           </div>
         </ErrorBoundary>
 
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-background px-4 py-3 sm:flex-row sm:justify-end">
-          <Button variant="ghost" className="min-h-11" onClick={() => requestClose(false)}>
-            {t("common.cancel")}
-          </Button>
-          {step > 0 ? (
-            <Button
-              variant="outline"
-              className="min-h-11"
-              data-testid="form-builder-back"
-              onClick={() => setStep((current) => Math.max(0, current - 1))}
-            >
-              {t("forms.builderBack")}
-            </Button>
-          ) : null}
-          <Button
-            variant="outline"
-            className="min-h-11"
-            onClick={() => void handleSave("draft")}
-            disabled={loading || isSaving}
-          >
-            {t("forms.saveChanges")}
-          </Button>
-          {step < steps.length - 1 ? (
-            <Button className="min-h-11" data-testid="form-builder-next" onClick={goNext}>
-              {t("forms.builderNext")}
-            </Button>
-          ) : (
-            <Button
-              className="min-h-11"
-              data-testid="form-builder-publish"
-              onClick={() => void handleSave("published")}
-              disabled={loading || isSaving}
-            >
-              {isSaving ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : null}
-              {t("forms.publishForm")}
-            </Button>
-          )}
-        </div>
+        <FormBuilderFooter
+          step={step}
+          stepCount={steps.length}
+          loading={loading}
+          isSaving={isSaving}
+          onCancel={() => requestClose(false)}
+          onBack={() => setStep((current) => Math.max(0, current - 1))}
+          onSave={() => void handleSave("draft")}
+          onNext={goNext}
+          onPublish={() => void handleSave("published")}
+        />
       </DialogContent>
     </Dialog>
   );
