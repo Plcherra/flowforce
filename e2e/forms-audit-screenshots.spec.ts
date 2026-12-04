@@ -69,8 +69,24 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await expect(d.getByRole("status")).toContainText(/saved/i, { timeout: 30_000 });
   await d.keyboard.press("Escape");
 
+  const polishPublishedTitle = `Screenshot audit polish-fill-${Date.now()}`;
+  await d.getByTestId("forms-new-button").click();
+  await d.getByLabel("Form title").fill(polishPublishedTitle);
+  await d.getByRole("button", { name: "Create form" }).click();
+  await expect(d.getByTestId("form-builder")).toBeVisible({ timeout: 45_000 });
+  await d.getByTestId("form-builder-next").click();
+  await d.getByTestId("form-add-question").click();
+  await d.getByTestId("form-question-type-text").click();
+  await d.getByTestId("form-builder-next").click();
+  await d.getByTestId("form-builder-next").click();
+  await d.getByTestId("form-builder-publish").click();
+  await expect(d.getByRole("status")).toContainText(/published/i, { timeout: 30_000 });
+
   await d.goto("/app/forms");
   await expect(formsListDesktop(d).getByText(polishDraftTitle)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(formsListDesktop(d).getByText(polishPublishedTitle)).toBeVisible({
     timeout: 30_000,
   });
   await d.screenshot({
@@ -83,6 +99,7 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   const mobileList = p.getByTestId("forms-mobile-list");
   await expect(mobileList).toBeVisible({ timeout: 60_000 });
   await expect(mobileList.getByText(polishDraftTitle)).toBeVisible({ timeout: 30_000 });
+  await expect(mobileList.getByText(polishPublishedTitle)).toBeVisible({ timeout: 30_000 });
   await expect(p.getByTestId("cafe-starter-button")).toBeVisible();
   await expect(p.getByTestId("forms-new-button")).toBeVisible();
   await expect(p.getByTestId(/^form-fill-/).first()).toBeVisible({ timeout: 30_000 });
