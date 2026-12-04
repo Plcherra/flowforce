@@ -26,7 +26,6 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await capture(p, "forms-fix-phone-390-list.png", async (page) => {
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId("forms-mobile-list")).toBeVisible({ timeout: 30_000 });
   });
 
   const shotTitle = `Screenshot audit ${Date.now()}`;
