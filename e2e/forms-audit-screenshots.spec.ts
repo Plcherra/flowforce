@@ -24,28 +24,6 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
   });
-  await capture(p, "forms-fix-phone-390-list.png", async (page) => {
-    await page.goto("/app/forms");
-    await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole("tab", { name: /all forms/i })).toBeVisible();
-    const mobileList = page.getByTestId("forms-mobile-list");
-    await expect(
-      mobileList.or(page.getByText(/no forms to display/i)),
-    ).toBeVisible({ timeout: 90_000 });
-    if (await mobileList.isVisible()) {
-      const rows = mobileList.locator("li");
-      const rowCount = await rows.count();
-      if (rowCount > 0) {
-        const mobile = formsListMobile(page);
-        await expect(
-          mobile
-            .getByTestId(/^form-fill-/)
-            .or(mobile.getByTestId(/^form-edit-/))
-            .first(),
-        ).toBeVisible({ timeout: 15_000 });
-      }
-    }
-  });
 
   const shotTitle = `Screenshot audit ${Date.now()}`;
   await d.getByTestId("forms-new-button").click();
@@ -132,6 +110,24 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await d.getByTestId("form-question-type-text").click();
   await d.getByRole("button", { name: /save changes/i }).click();
   await expect(d.getByRole("status")).toContainText(/saved/i, { timeout: 30_000 });
+
+  await capture(p, "forms-fix-phone-390-list.png", async (page) => {
+    await page.goto("/app/forms");
+    await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("tab", { name: /all forms/i })).toBeVisible();
+    const mobileList = page.getByTestId("forms-mobile-list");
+    await expect(mobileList).toBeVisible({ timeout: 90_000 });
+    await expect(mobileList.getByText(shotTitle)).toBeVisible({ timeout: 30_000 });
+    await expect(mobileList.getByText(draftTitle)).toBeVisible({ timeout: 30_000 });
+    const mobile = formsListMobile(page);
+    await expect(mobile.getByTestId(/^form-fill-/).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(mobile.getByTestId(/^form-edit-/).first()).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+
   await d.goto("/app/forms");
   await d.getByRole("tab", { name: /drafts/i }).click();
   await d.locator("#forms-search").fill(draftTitle);
