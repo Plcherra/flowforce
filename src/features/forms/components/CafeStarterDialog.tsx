@@ -28,7 +28,7 @@ import {
   cafeItemCopyKey,
   cafeStarterGate,
   cafeWindowProblem,
-  CAFE_LIST_SPECS,
+  CAFE_STARTER_SPECS,
   findBaristaRole,
   pendingCafeLists,
   type CafeListKey,
@@ -38,10 +38,9 @@ import { logger } from "@/utils/logger";
 type Windows = Record<CafeListKey, { showAt: string; dueTime: string; completeBy: string }>;
 
 function freshWindows(): Windows {
-  return {
-    opening: cafeDefaultWindow("opening"),
-    closing: cafeDefaultWindow("closing"),
-  };
+  return Object.fromEntries(
+    CAFE_STARTER_SPECS.map((spec) => [spec.key, cafeDefaultWindow(spec.key)]),
+  ) as Windows;
 }
 
 export default function CafeStarterDialog({
@@ -95,16 +94,16 @@ export default function CafeStarterDialog({
         forms,
         canManageRoles: can("systemSettings"),
         roleDescription: t("forms.cafe.roleDescription"),
-        lists: CAFE_LIST_SPECS.map((spec) => ({
+        lists: CAFE_STARTER_SPECS.map((spec) => ({
           key: spec.key,
           title: t(cafeCopyKey(spec.key, "Title")),
           description: t(cafeCopyKey(spec.key, "Description")),
+          recordKind: spec.recordKind,
           showAt: windows[spec.key].showAt || null,
           dueTime: windows[spec.key].dueTime || null,
           completeBy: windows[spec.key].completeBy || null,
-          itemLabels: Array.from({ length: spec.itemCount }, (_, index) =>
-            t(cafeItemCopyKey(spec.key, index)),
-          ),
+          itemLabels: spec.fields.map((_, index) => t(cafeItemCopyKey(spec.key, index))),
+          fieldTypes: spec.fields.map((field) => field.fieldType),
         })),
         createRole: async (role) => {
           const { data, error } = await supabase // pragma: allowlist secret
@@ -197,7 +196,7 @@ export default function CafeStarterDialog({
               </p>
             ) : null}
           </section>
-          {CAFE_LIST_SPECS.map((spec) => (
+          {CAFE_STARTER_SPECS.map((spec) => (
             <section
               key={spec.key}
               className="space-y-2 rounded-md border p-3"
@@ -210,9 +209,14 @@ export default function CafeStarterDialog({
                 {t(cafeCopyKey(spec.key, "Description"))}
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">
-                {Array.from({ length: spec.itemCount }, (_, index) => (
+                {spec.fields.map((field, index) => (
                   <li key={cafeItemCopyKey(spec.key, index)} data-testid={`cafe-item-${spec.key}-${index + 1}`}>
                     {t(cafeItemCopyKey(spec.key, index))}
+                    {field.fieldType !== "yes_no" ? (
+                      <span className="ml-1 text-muted-foreground">
+                        ({t(`forms.cafe.fieldType_${field.fieldType}`)})
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

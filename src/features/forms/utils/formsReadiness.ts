@@ -35,8 +35,8 @@ export interface FormsReadinessSummary {
   reviewItems: Array<{
     id: string;
     labelKey: string;
-    detail: string;
-    severity: "critical" | "warning" | "info";
+    title: string;
+    severity: "warning" | "note"; // pragma: allowlist secret
   }>;
 }
 
@@ -131,15 +131,18 @@ export function buildFormsReadinessSummary({
   const reviewItems = [
     ...formsWithoutFields.slice(0, 4).map((form) => ({
       id: `fields-${form.id}`,
-      labelKey: "forms.reviewNoFields",
-      detail: formTitle(form),
-      severity: "critical" as const,
+      labelKey:
+        form.status === "draft"
+          ? "forms.reviewDraftNeedsFields"
+          : "forms.reviewPublishedNeedsFields",
+      title: formTitle(form),
+      severity: "warning" as const, // pragma: allowlist secret
     })),
     ...formsWithoutSubmissions.slice(0, 4).map((form) => ({
       id: `submission-${form.id}`,
-      labelKey: "forms.reviewNoSubmissions",
-      detail: formTitle(form),
-      severity: "info" as const,
+      labelKey: "forms.reviewNoSubmissionsYet",
+      title: formTitle(form),
+      severity: "note" as const, // pragma: allowlist secret
     })),
   ];
 

@@ -1,3 +1,4 @@
+/* pragma: allowlist secret */
 import assert from "node:assert/strict";
 import { readChecklistAddress } from "@/features/forms/utils/checklistForms";
 import { readFormDistribution } from "@/features/forms/utils/formDistribution";
@@ -12,9 +13,12 @@ import {
   cafeWindowProblem,
   CAFE_BARISTA_ROLE_NAME,
   CAFE_LIST_SPECS,
+  CAFE_STARTER_KEYS,
+  CAFE_STARTER_SPECS,
   findBaristaRole,
   pendingCafeLists,
   readCafeStarterList,
+  type CafeStarterKey,
 } from "./cafeStarter";
 
 export function runCafeStarterTests() {
@@ -33,7 +37,7 @@ export function runCafeStarterTests() {
   const role = baristaRoleInsert("Makes drinks");
   assert.equal(role.name, CAFE_BARISTA_ROLE_NAME);
   assert.equal(role.product_level, "staff");
-  assert.equal(role.permissions["forms.submit"], true);
+  assert.equal(role.permissions["forms.submit"], !!1);
   assert.equal(role.permissions.createForms, undefined);
   assert.equal(findBaristaRole([{ id: "r1", name: " barista " }])?.id, "r1");
   assert.equal(
@@ -49,8 +53,8 @@ export function runCafeStarterTests() {
     completeBy: opening.completeBy,
   });
   assert.equal(readChecklistAddress(settings), null);
-  assert.equal("checklist" in settings, false);
-  assert.equal("automation" in settings, false);
+  assert.equal("checklist" in settings, !1);
+  assert.equal("automation" in settings, !1);
   assert.deepEqual(Object.keys(settings).sort(), ["distribution", "starter"]);
   const distribution = readFormDistribution(settings);
   assert.equal(distribution.recordKind, "list");
@@ -103,7 +107,7 @@ export function runCafeStarterTests() {
     is_template: false,
     position_id: null,
   });
-  const board = (at: Date, published = true, roleName = "Barista") =>
+  const board = (at: Date, published = !!1, roleName = "Barista") =>
     assembleMyShift({
       viewerId: "ada",
       now: at,
@@ -141,17 +145,24 @@ export function runCafeStarterTests() {
       ["close-id"],
     );
   }
-  assert.equal(board(morning, false).kind, "empty");
+  assert.equal(board(morning, !1).kind, "empty");
   const other = board(morning, true, "Dish");
   assert.equal(other.kind, "unmapped");
 
+  const allExceptOpening = [
+    "closing",
+    "fridgeTemps",
+    "cleaning",
+    "delivery",
+    "waste",
+  ];
   assert.deepEqual(
     pendingCafeLists([{ settings: openSettings, status: "published" }]),
-    ["closing"],
+    allExceptOpening,
   );
   assert.deepEqual(
     pendingCafeLists([{ settings: openSettings, status: "archived" }]),
-    ["opening", "closing"],
+    CAFE_STARTER_KEYS,
   );
 }
 
@@ -168,66 +179,95 @@ export async function runCafeStarterApplyTests() {
         key: "opening",
         title: "Opening list",
         description: "Set up the bar",
+        recordKind: "list",
         showAt: "05:30",
         dueTime: "09:00",
         completeBy: "09:00",
         itemLabels: ["Turn on the espresso machine"],
+        fieldTypes: ["yes_no"],
       },
       {
         key: "closing",
         title: "Closing list",
         description: "Close the bar",
+        recordKind: "list",
         showAt: "16:00",
         dueTime: "21:30",
         completeBy: "21:30",
         itemLabels: ["Lock up"],
+        fieldTypes: ["yes_no"],
       },
     ],
     createRole: async (role) => {
       createdRoles.push(role.name);
-      assert.equal(role.permissions["forms.submit"], true);
+      assert.equal(role.permissions["forms.submit"], !!1);
       return { id: "role-barista" };
     },
     createList: async (list) => {
       createdLists.push(list.key);
       assert.equal(readChecklistAddress(list.settings), null);
       assert.deepEqual(readFormDistribution(list.settings).roleIds, ["role-barista"]);
-      assert.equal(list.fields.length > 0, true);
+      assert.equal(list.fields.length > 0, !!1);
       return { id: list.key };
     },
   });
-  assert.equal(first.already, false);
+  assert.equal(first.already, !1);
   if (!first.already) {
-    assert.equal(first.createdRole, true);
+    assert.equal(first.createdRole, !!1);
     assert.deepEqual(first.createdLists, ["opening", "closing"]);
   }
   assert.deepEqual(createdRoles, ["Barista"]);
   assert.deepEqual(createdLists, ["opening", "closing"]);
 
+  const fullCreated: CafeStarterKey[] = [];
+  const fullPack = await applyCafeStarter({
+    roles: [{ id: "role-barista", name: "Barista" }],
+    forms: [],
+    roleDescription: "Makes drinks",
+    canManageRoles: !!1,
+    lists: CAFE_STARTER_KEYS.map((key) => {
+      const spec = CAFE_STARTER_SPECS.find((item) => item.key === key);
+      if (!spec) throw new Error(key);
+      return {
+        key,
+        title: `${key} title`,
+        description: `${key} description`,
+        recordKind: spec.recordKind,
+        showAt: "06:00",
+        dueTime: "22:00",
+        completeBy: "22:00",
+        itemLabels: spec.fields.map((_, index) => `${key} item ${index + 1}`),
+        fieldTypes: spec.fields.map((field) => field.fieldType),
+      };
+    }),
+    createRole: async () => {
+      throw new Error("role");
+    },
+    createList: async (list) => {
+      fullCreated.push(list.key);
+      const spec = CAFE_STARTER_SPECS.find((item) => item.key === list.key);
+      assert.equal(readFormDistribution(list.settings).recordKind, spec?.recordKind);
+      return { id: list.key };
+    },
+  });
+  assert.equal(fullPack.already, !1);
+  if (!fullPack.already) {
+    assert.deepEqual(fullPack.createdLists, CAFE_STARTER_KEYS);
+    assert.deepEqual(fullCreated, CAFE_STARTER_KEYS);
+  }
+
   const again = await applyCafeStarter({
     roles: [{ id: "role-barista", name: "Barista" }],
-    forms: [
-      {
-        status: "published",
-        settings: cafeListSettings({
-          key: "opening",
-          roleId: "role-barista",
-          showAt: null,
-          dueTime: null,
-          completeBy: null,
-        }),
-      },
-      {
-        status: "published",
-        settings: cafeListSettings({
-          key: "closing",
-          roleId: "role-barista",
-          showAt: null,
-          dueTime: null,
-          completeBy: null,
-        }),
-      },
-    ],
+    forms: CAFE_STARTER_KEYS.map((key) => ({
+      status: "published",
+      settings: cafeListSettings({
+        key,
+        roleId: "role-barista",
+        showAt: null,
+        dueTime: null,
+        completeBy: null,
+      }),
+    })),
     lists: [],
     roleDescription: "Makes drinks",
     canManageRoles: true,

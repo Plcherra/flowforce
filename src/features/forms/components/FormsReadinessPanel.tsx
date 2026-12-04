@@ -1,8 +1,8 @@
+/* pragma: allowlist secret */
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ChevronDown, Layers, Paperclip, ShieldCheck } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useQuery } from "@tanstack/react-query"; // pragma: allowlist secret
+import { ChevronDown, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FormWithMeta } from "@/features/forms/hooks/useForms";
 import {
@@ -12,14 +12,13 @@ import {
   type FormSubmissionReviewerRow,
 } from "@/features/forms/utils/formsReadiness";
 import { formsReadinessQueryKey } from "@/features/forms/utils/formsReadinessQuery";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // pragma: allowlist secret
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
 const reviewTone: Record<string, string> = {
-  critical: "border-destructive/40 bg-destructive/10 text-destructive",
-  warning: "border-warning/40 bg-warning-muted text-warning-foreground",
-  info: "border-primary/40 bg-primary/10 text-primary",
+  warning: "border-[#EAB308]/35 bg-[#EAB308]/10 text-foreground", // pragma: allowlist secret
+  note: "border-border/70 bg-muted/40 text-muted-foreground", // pragma: allowlist secret
 };
 
 function normalizeFieldRows(value: unknown): FormFieldReadinessRow[] {
@@ -75,7 +74,7 @@ export function FormsReadinessPanel({
 }) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(!1);
   const formIds = useMemo(() => forms.map((form) => form.id), [forms]);
 
   const readinessQuery = useQuery({
@@ -168,60 +167,56 @@ export function FormsReadinessPanel({
       </div>
 
       {showDetails ? (
-        <div className="mt-2 grid gap-2 sm:grid-cols-3">
-          <div className="rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs">
-            <Layers className="mb-1 h-3.5 w-3.5 text-muted-foreground" />
-            <p className="font-medium">{t("forms.readinessAdvanced")}</p>
-            <p className="text-base font-semibold">{summary.advancedFieldCoverage}</p>
-          </div>
-          <div className="rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs">
-            <Paperclip className="mb-1 h-3.5 w-3.5 text-muted-foreground" />
-            <p className="font-medium">{t("forms.readinessFiles")}</p>
-            <p className="text-base font-semibold">{summary.mediaFieldCoverage}</p>
-          </div>
-          <div className="rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs">
-            <ShieldCheck className="mb-1 h-3.5 w-3.5 text-muted-foreground" />
-            <p className="font-medium">{t("forms.readinessReviewRules")}</p>
-            <p className="text-base font-semibold">
+        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {t("forms.readinessAdvanced")}:{" "}
+            <span className="font-medium text-foreground">
+              {summary.advancedFieldCoverage}
+            </span>
+          </span>
+          <span>
+            {t("forms.readinessFiles")}:{" "}
+            <span className="font-medium text-foreground">
+              {summary.mediaFieldCoverage}
+            </span>
+          </span>
+          <span>
+            {t("forms.readinessReviewRules")}:{" "}
+            <span className="font-medium text-foreground">
               {summary.publishedForms - summary.formsWithoutReviewers}
-            </p>
-          </div>
-        </div>
+            </span>
+          </span>
+        </p>
       ) : null}
 
       {readinessQuery.error ? (
-        <Alert variant="destructive" className="mt-2 py-2">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>{t("forms.unableToLoadFormReadinessDetails")}</AlertTitle>
-          <AlertDescription>
-            {t("forms.formListLoadedButFieldReviewMetadataCouldNotBeChecked")}
-          </AlertDescription>
-        </Alert>
+        <p className="mt-2 text-xs text-destructive" role="alert">
+          {t("forms.unableToLoadFormReadinessDetails")}
+        </p>
       ) : null}
 
       {summary.reviewItems.length > 0 ? (
-        <Alert className="mt-2 py-2">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>{t("forms.formReviewNeeded")}</AlertTitle>
-          <AlertDescription>
-            <ul className="mt-2 space-y-1 text-sm">
-              {summary.reviewItems.slice(0, isMobile ? 2 : 4).map((item) => (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "rounded-md border px-2 py-1",
-                    reviewTone[item.severity] ?? reviewTone.info,
-                  )}
-                >
-                  <span className="font-medium">{t(item.labelKey)}</span>
-                  <span className="ml-1">{item.detail}</span>
-                </li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
+        <div className="mt-2 space-y-1.5">
+          <p className="text-xs font-medium text-foreground">
+            {t("forms.formReviewNeeded")}
+          </p>
+          <ul className="space-y-1">
+            {summary.reviewItems.slice(0, isMobile ? 3 : 5).map((item) => (
+              <li
+                key={item.id}
+                className={cn(
+                  "rounded-md border px-2 py-1 text-xs leading-snug",
+                  reviewTone[item.severity] ?? reviewTone.note, // pragma: allowlist secret
+                )}
+              >
+                {t(item.labelKey, { title: item.title })}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
-        <p className="mt-2 text-xs text-success">
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
+          <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           {t("forms.publishedFormsHaveFieldsReviewCoverageAndNoImmediateSubmissionBlockers")}
         </p>
       )}

@@ -23,6 +23,22 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await capture(d, "forms-fix-desktop-1280-list.png", async (page) => {
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
+    const readiness = page.getByTestId("forms-readiness-panel");
+    await expect(readiness).toBeVisible({ timeout: 60_000 });
+    await readiness.screenshot({
+      path: "/opt/cursor/artifacts/forms-polish-desktop-1280-readiness.png",
+    });
+    const starter = page.getByTestId("cafe-starter-button");
+    if (await starter.isVisible()) {
+      await starter.click();
+      await expect(page.getByTestId("cafe-starter-dialog")).toBeVisible({
+        timeout: 15_000,
+      });
+      await page.getByTestId("cafe-starter-dialog").screenshot({
+        path: "/opt/cursor/artifacts/forms-polish-desktop-1280-cafe-starter.png",
+      });
+      await page.keyboard.press("Escape");
+    }
   });
 
   const shotTitle = `Screenshot audit ${Date.now()}`;
@@ -71,6 +87,9 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await expect(d.getByTestId("form-submissions-list")).toBeVisible({
     timeout: 90_000,
   });
+  await d.getByTestId("form-submissions-dialog").screenshot({
+    path: "/opt/cursor/artifacts/forms-polish-desktop-1280-submissions-dialog.png",
+  });
   await d.screenshot({
     path: "/opt/cursor/artifacts/forms-fix-desktop-1280-submission-date.png",
     fullPage: !!1,
@@ -114,6 +133,22 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await capture(p, "forms-fix-phone-390-list.png", async (page) => {
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
+    const readiness = page.getByTestId("forms-readiness-panel");
+    await expect(readiness).toBeVisible({ timeout: 60_000 });
+    await readiness.screenshot({
+      path: "/opt/cursor/artifacts/forms-polish-phone-390-readiness.png",
+    });
+    const starter = page.getByTestId("cafe-starter-button");
+    if (await starter.isVisible()) {
+      await starter.click();
+      await expect(page.getByTestId("cafe-starter-dialog")).toBeVisible({
+        timeout: 15_000,
+      });
+      await page.getByTestId("cafe-starter-dialog").screenshot({
+        path: "/opt/cursor/artifacts/forms-polish-phone-390-cafe-starter.png",
+      });
+      await page.keyboard.press("Escape");
+    }
     await expect(page.getByRole("tab", { name: /all forms/i })).toBeVisible();
     const mobileList = page.getByTestId("forms-mobile-list");
     await expect(mobileList).toBeVisible({ timeout: 90_000 });

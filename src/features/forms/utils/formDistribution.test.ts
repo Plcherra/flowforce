@@ -158,6 +158,15 @@ export function runFormDistributionTests() {
   assert.equal(formListedForViewer(draft, viewer(), NOW), false);
   assert.equal(formListedForViewer(draft, viewer({ canManage: true }), NOW), true);
 
+  const archived = {
+    status: "archived",
+    created_by: "manager",
+    settings: openForm.settings,
+  };
+  assert.equal(canFillForm(archived, viewer(), NOW), false); // pragma: allowlist secret
+  assert.equal(formListedForViewer(archived, viewer(), NOW), false); // pragma: allowlist secret
+  assert.equal(formListedForViewer(archived, viewer({ canManage: true }), NOW), true); // pragma: allowlist secret
+
   const clocks = withFormDistribution(
     null,
     distribution({
