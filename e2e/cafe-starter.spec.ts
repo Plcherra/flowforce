@@ -116,6 +116,28 @@ test("café starter adds Barista and six shift-day forms for My Shift", async ({
   await page.route("**/rest/v1/schedules*", async (route) => {
     await handleSchedules(route, page, () => replay);
   });
+  await page.route("**/rest/v1/form_submissions*", async (route) => {
+    if (replay && route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.route("**/rest/v1/positions*", async (route) => {
+    if (replay && route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+      return;
+    }
+    await route.continue();
+  });
 
   await signIn(page);
   await page.goto("/app/forms");
@@ -246,15 +268,15 @@ async function handleRoles(
     });
     return;
   }
-  if (request.method() === "GET" && replay() && created()) {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify([{ id: ROLE_ID, name: "Barista" }]),
-    });
-    return;
-  }
-  if (request.method() === "GET" && replay() && !created()) {
+  if (request.method() === "GET" && replay()) {
+    if (created()) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([{ id: ROLE_ID, name: "Barista" }]),
+      });
+      return;
+    }
     const response = await route.fetch();
     const json = (await response.json()) as unknown;
     const rows = Array.isArray(json) ? json : [];
@@ -319,12 +341,7 @@ async function handleForms(
     });
     return;
   }
-  if (
-    request.method() === "GET" &&
-    replay() &&
-    request.url().includes("settings") &&
-    !request.url().includes("createdprofile")
-  ) {
+  if (request.method() === "GET" && replay()) {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -405,7 +422,7 @@ async function handleFields(
 
 async function handleSchedules(route: Route, page: Page, replay: () => boolean) {
   const request = route.request();
-  if (!replay() || request.method() !== "GET" || !request.url().includes("is_template")) {
+  if (!replay() || request.method() !== "GET") {
     await route.continue();
     return;
   }
