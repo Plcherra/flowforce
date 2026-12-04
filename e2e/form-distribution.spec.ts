@@ -55,25 +55,33 @@ test("hides a form from fillers after its due time and before show-from", async 
   const list = formsListDesktop(page);
   await search(page, "E2E past due list");
   await expect(list.getByTestId(`form-row-${PAST_DUE_ID}`)).toBeVisible();
-  await expect(list.getByTestId(`form-fill-${PAST_DUE_ID}`)).toHaveCount(0);
+  const pastDueFill = list.getByTestId(`form-fill-${PAST_DUE_ID}`);
+  await expect(pastDueFill).toBeVisible();
+  await expect(pastDueFill).toBeDisabled();
   await expect(list.getByTestId(`form-submissions-${PAST_DUE_ID}`)).toBeVisible();
   await list.getByTestId(`form-row-${PAST_DUE_ID}`).screenshot({
     path: "/opt/cursor/artifacts/form-past-due-hidden.png",
   });
 
   await search(page, "E2E open form");
-  await expect(list.getByTestId(`form-fill-${OPEN_ID}`)).toBeVisible();
+  const openFill = list.getByTestId(`form-fill-${OPEN_ID}`);
+  await expect(openFill).toBeVisible();
+  await expect(openFill).toBeEnabled();
   await list.getByTestId(`form-row-${OPEN_ID}`).screenshot({
     path: "/opt/cursor/artifacts/form-open-fill.png",
   });
 
   await search(page, "E2E not yet");
   await expect(list.getByTestId(`form-row-${NOT_YET_ID}`)).toBeVisible();
-  await expect(list.getByTestId(`form-fill-${NOT_YET_ID}`)).toHaveCount(0);
+  const notYetFill = list.getByTestId(`form-fill-${NOT_YET_ID}`);
+  await expect(notYetFill).toBeVisible();
+  await expect(notYetFill).toBeDisabled();
 
   await search(page, "E2E people only");
   await expect(list.getByTestId(`form-row-${PEOPLE_ID}`)).toBeVisible();
-  await expect(list.getByTestId(`form-fill-${PEOPLE_ID}`)).toHaveCount(0);
+  const peopleFill = list.getByTestId(`form-fill-${PEOPLE_ID}`);
+  await expect(peopleFill).toBeVisible();
+  await expect(peopleFill).toBeDisabled();
 });
 
 test("saves roles, fill and see audiences, and due time without storing the form", async ({
