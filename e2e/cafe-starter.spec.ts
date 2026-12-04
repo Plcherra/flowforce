@@ -138,7 +138,7 @@ test("café starter adds Barista and six shift-day forms for My Shift", async ({
 
   const showAt = "00:00";
   const dueTime = "23:58";
-  const completeBy = dueTime;
+  const completeBy = "23:59";
   for (const list of CAFE_LIST_KEYS) {
     await page.getByTestId(`cafe-show-from-${list}`).fill(showAt);
     await page.getByTestId(`cafe-due-at-${list}`).fill(dueTime);
@@ -147,14 +147,10 @@ test("café starter adds Barista and six shift-day forms for My Shift", async ({
   await page.getByTestId("cafe-starter-apply").click();
   await expect
     .poll(() => forms.length, { timeout: 90_000, message: "café starter form creates" })
-    .toBeGreaterThanOrEqual(5);
+    .toBe(6);
   blankFormsCatalog = !1;
-  expect(forms.length).toBeLessThanOrEqual(6);
   expect(fields.length).toBeGreaterThanOrEqual(10);
-  if (await dialog.isVisible()) {
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden({ timeout: 15_000 });
-  }
+  await expect(dialog).toBeHidden({ timeout: 90_000 });
 
   const roleIds = forms.flatMap((form) => roleIdsOf(form.settings));
   expect(new Set(roleIds).size).toBe(1);
@@ -196,7 +192,7 @@ test("café starter adds Barista and six shift-day forms for My Shift", async ({
   await page.goto("/app/tasks");
   await expect(page.getByTestId("tasks-page")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("tasks-mode-shift").click();
-  await expect(page.getByTestId("my-shift-error")).toHaveCount(0);
+  await expect(page.getByTestId("my-shift-error")).toHaveCount(0, { timeout: 30_000 });
   await expect(
     page.getByTestId(/my-shift-(tasks|empty|unmapped|loading)/),
   ).toBeVisible({ timeout: 30_000 });
@@ -388,11 +384,19 @@ async function handleFields(
     });
     return;
   }
-  if (request.method() === "GET" && replay()) {
+  if (request.method() === "GET") {
+    if (replay()) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(fields),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(fields),
+      body: JSON.stringify([]),
     });
     return;
   }
