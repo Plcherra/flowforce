@@ -169,28 +169,29 @@ export default function FormSubmissionsDialog({
               <div className="space-y-4">
                 {submissions.map((submission, index) => (
                   <Card key={submission.id}>
-                    <CardHeader className="pb-3">
-                      <div className="flex justify-between items-center">
-                        <CardTitle className="text-lg">
-                          {t("forms.submissionNumber", {
-                            number: submissions.length - index,
-                          })}
-                        </CardTitle>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <User className="h-4 w-4" />
-                            {submission.submittedprofile
-                              ? t("literals.text", { first_name: submission.submittedprofile.first_name, last_name: submission.submittedprofile.last_name })
-                              : t("forms.anonymous")}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-4 w-4" />
-                            {formatSubmissionTimestamp(
-                              submission.submitted_at,
-                              i18n.resolvedLanguage || i18n.language,
-                              t("forms.submissionTimeUnavailable"),
-                            )}
-                          </div>
+                    <CardHeader className="space-y-2 pb-3">
+                      <CardTitle className="text-lg leading-tight">
+                        {t("forms.submissionNumber", {
+                          number: submissions.length - index,
+                        })}
+                      </CardTitle>
+                      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <User className="h-4 w-4 shrink-0" />
+                          {submission.submittedprofile
+                            ? t("literals.text", {
+                                first_name: submission.submittedprofile.first_name,
+                                last_name: submission.submittedprofile.last_name,
+                              })
+                            : t("forms.anonymous")}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Calendar className="h-4 w-4 shrink-0" />
+                          {formatSubmissionTimestamp(
+                            submission.submitted_at,
+                            i18n.resolvedLanguage || i18n.language,
+                            t("forms.submissionTimeUnavailable"),
+                          )}
                         </div>
                       </div>
                     </CardHeader>

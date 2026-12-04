@@ -59,9 +59,9 @@ export function FormsMobileList({
         const allowSubmissions = Boolean(
           onViewSubmissions && (canViewSubmissions ? canViewSubmissions(form) : yes),
         );
-        const showFillPrimary =
-          form.status === "published" && allowFill && Boolean(onFill);
+        const showFillPrimary = form.status === "published" && Boolean(onFill);
         const showEditPrimary = form.status === "draft" && canEdit;
+        const fillEnabled = allowFill && showFillPrimary;
         const lastSubmission = formatSubmissionTimestamp(
           form.latest_submission_at,
           i18n.resolvedLanguage || i18n.language,
@@ -104,6 +104,7 @@ export function FormsMobileList({
                   size="sm"
                   className="min-h-9"
                   data-testid={`form-fill-${form.id}`}
+                  disabled={!fillEnabled}
                   onClick={() => onFill!(form.id)}
                 >
                   {t("forms.fillForm")}
