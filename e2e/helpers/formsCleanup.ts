@@ -82,6 +82,11 @@ function restHeaders(token: string): Record<string, string> {
   };
 }
 
+/** Removes every form whose title matches {@link E2E_FORM_TITLE_PREFIXES} for the signed-in test owner. */
+export async function teardownE2eForms(page: Page): Promise<number> {
+  return deleteE2eFormsByPrefixViaApi(page);
+}
+
 export async function deleteE2eFormsByPrefixViaApi(page: Page): Promise<number> {
   const base = process.env["NEXT_PUBLIC_SUPABASE_URL"]; // pragma: allowlist secret
   const token = await readSessionAccessToken(page);

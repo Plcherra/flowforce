@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { formsListDesktop } from "./helpers/formsListSurface";
 import {
-  deleteE2eFormsByPrefixViaApi,
   deleteFormByTitleThroughUi,
+  teardownE2eForms,
 } from "./helpers/formsCleanup";
 import { missingE2eEnv, playwrightBaseURL } from "./required-env";
 
@@ -17,7 +17,7 @@ test.beforeAll(() => {
 
 test.afterEach(async ({ page }) => {
   await deleteFormByTitleThroughUi(page, runTitle).catch(() => undefined);
-  await deleteE2eFormsByPrefixViaApi(page);
+  await teardownE2eForms(page);
 });
 
 test("submission stores a real submitted_at visible in the dialog", async ({ page }) => {
