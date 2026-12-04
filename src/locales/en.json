@@ -4095,7 +4095,11 @@
       "wasteTitle": "Waste log",
       "wasteDescription": "Track spoilage and bin weights.",
       "wasteItem1": "Waste weight (kg)",
-      "wasteItem2": "Reason or batch notes"
+      "wasteItem2": "Reason or batch notes",
+      "showTimeHint": "First appears on My shift.",
+      "dueTimeHint": "Target finish — shows as due after this.",
+      "completeByTimeHint": "Last chance on My shift before it hides.",
+      "shiftTimingOverview": "Show · due · complete-by (shift-day times)."
     },
     "recordKind": "Kind",
     "recordKindForm": "Form",
@@ -4377,7 +4381,9 @@
     "reviewPublishedNeedsFields": "Published form “{{title}}” has no questions yet",
     "reviewNoSubmissionsYet": "“{{title}}” has no responses yet",
     "submissionsDialogHintShort": "Answers from shifts also show in Tasks and Analytics.",
-    "submissionsDialogHintDesktop": "View and export answers collected on shift. The same submissions appear in Tasks and"
+    "submissionsDialogHintDesktop": "View and export answers collected on shift. The same submissions appear in Tasks and",
+    "readinessShowMore": "Show {{count}} more",
+    "readinessShowLess": "Show less"
   },
   "updates": {
     "1Week": "1 week",

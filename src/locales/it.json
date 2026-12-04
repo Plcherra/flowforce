@@ -4095,7 +4095,11 @@
       "wasteTitle": "Registro rifiuti",
       "wasteDescription": "Traccia sprechi e pesi.",
       "wasteItem1": "Peso rifiuti (kg)",
-      "wasteItem2": "Motivo o note lotto"
+      "wasteItem2": "Motivo o note lotto",
+      "showTimeHint": "Compare per la prima volta in Il mio turno.",
+      "dueTimeHint": "Obiettivo di fine — risulta in ritardo dopo.",
+      "completeByTimeHint": "Ultima possibilità nel turno prima che sparisca.",
+      "shiftTimingOverview": "Mostra · scadenza · completa entro (orari del turno)."
     },
     "recordKind": "Tipo",
     "recordKindForm": "Modulo",
@@ -4377,7 +4381,9 @@
     "reviewPublishedNeedsFields": "Il modulo pubblicato « {{title}} » non ha ancora domande",
     "reviewNoSubmissionsYet": "« {{title}} » non ha ancora risposte",
     "submissionsDialogHintShort": "Le risposte del turno compaiono anche in Attività e Analisi.",
-    "submissionsDialogHintDesktop": "Visualizza ed esporta le risposte del turno. Gli stessi invii compaiono in Attività e"
+    "submissionsDialogHintDesktop": "Visualizza ed esporta le risposte del turno. Gli stessi invii compaiono in Attività e",
+    "readinessShowMore": "Mostra altri {{count}}",
+    "readinessShowLess": "Mostra meno"
   },
   "updates": {
     "1Week": "1 settimana",

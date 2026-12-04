@@ -1,5 +1,10 @@
+/* pragma: allowlist secret */
 import { expect, test, devices, type Page } from "@playwright/test";
 import { formsListDesktop, formsListMobile } from "./helpers/formsListSurface";
+import {
+  deleteE2eFormsByPrefixViaApi,
+  deleteFormByTitleThroughUi,
+} from "./helpers/formsCleanup";
 import { missingE2eEnv, playwrightBaseURL } from "./required-env";
 
 test.beforeAll(() => {
@@ -8,6 +13,27 @@ test.beforeAll(() => {
     throw new Error(`Missing env: ${missing.join(", ")}`);
   }
 });
+
+async function captureReadinessAndCafeStarter(
+  page: Page,
+  readinessPath: string,
+  cafePath: string,
+) {
+  await page.goto("/app/forms");
+  await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
+  const readiness = page.getByTestId("forms-readiness-panel");
+  await expect(readiness).toBeVisible({ timeout: 60_000 });
+  await readiness.screenshot({ path: readinessPath });
+  const starter = page.getByTestId("cafe-starter-button");
+  if (await starter.isVisible()) {
+    await starter.click();
+    const dialog = page.getByTestId("cafe-starter-dialog");
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await dialog.screenshot({ path: cafePath });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+  }
+}
 
 test("capture forms audit screenshots desktop and phone", async ({ browser }) => {
   test.setTimeout(300_000);
@@ -19,26 +45,23 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   const d = await desktop.newPage();
   const p = await phone.newPage();
   for (const page of [d, p]) await signIn(page);
+  await deleteE2eFormsByPrefixViaApi(d);
+  await d.reload();
+
+  await captureReadinessAndCafeStarter(
+    d,
+    "/opt/cursor/artifacts/forms-polish-desktop-1280-readiness.png",
+    "/opt/cursor/artifacts/forms-polish-desktop-1280-cafe-starter.png",
+  );
+  await captureReadinessAndCafeStarter(
+    p,
+    "/opt/cursor/artifacts/forms-polish-phone-390-readiness.png",
+    "/opt/cursor/artifacts/forms-polish-phone-390-cafe-starter.png",
+  );
 
   await capture(d, "forms-fix-desktop-1280-list.png", async (page) => {
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
-    const readiness = page.getByTestId("forms-readiness-panel");
-    await expect(readiness).toBeVisible({ timeout: 60_000 });
-    await readiness.screenshot({
-      path: "/opt/cursor/artifacts/forms-polish-desktop-1280-readiness.png",
-    });
-    const starter = page.getByTestId("cafe-starter-button");
-    if (await starter.isVisible()) {
-      await starter.click();
-      await expect(page.getByTestId("cafe-starter-dialog")).toBeVisible({
-        timeout: 15_000,
-      });
-      await page.getByTestId("cafe-starter-dialog").screenshot({
-        path: "/opt/cursor/artifacts/forms-polish-desktop-1280-cafe-starter.png",
-      });
-      await page.keyboard.press("Escape");
-    }
   });
 
   const shotTitle = `Screenshot audit ${Date.now()}`;
@@ -133,22 +156,6 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await capture(p, "forms-fix-phone-390-list.png", async (page) => {
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
-    const readiness = page.getByTestId("forms-readiness-panel");
-    await expect(readiness).toBeVisible({ timeout: 60_000 });
-    await readiness.screenshot({
-      path: "/opt/cursor/artifacts/forms-polish-phone-390-readiness.png",
-    });
-    const starter = page.getByTestId("cafe-starter-button");
-    if (await starter.isVisible()) {
-      await starter.click();
-      await expect(page.getByTestId("cafe-starter-dialog")).toBeVisible({
-        timeout: 15_000,
-      });
-      await page.getByTestId("cafe-starter-dialog").screenshot({
-        path: "/opt/cursor/artifacts/forms-polish-phone-390-cafe-starter.png",
-      });
-      await page.keyboard.press("Escape");
-    }
     await expect(page.getByRole("tab", { name: /all forms/i })).toBeVisible();
     const mobileList = page.getByTestId("forms-mobile-list");
     await expect(mobileList).toBeVisible({ timeout: 90_000 });
@@ -174,6 +181,10 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
     path: "/opt/cursor/artifacts/forms-fix-desktop-1280-publish-confirm.png",
     fullPage: !!1,
   });
+
+  await deleteFormByTitleThroughUi(d, shotTitle);
+  await deleteFormByTitleThroughUi(d, draftTitle);
+  await deleteE2eFormsByPrefixViaApi(d);
 
   await desktop.close();
   await phone.close();

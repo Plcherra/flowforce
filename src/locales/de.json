@@ -4095,7 +4095,11 @@
       "wasteTitle": "Abfallprotokoll",
       "wasteDescription": "Verderb und Gewichte erfassen.",
       "wasteItem1": "Abfallgewicht (kg)",
-      "wasteItem2": "Grund oder Chargennotiz"
+      "wasteItem2": "Grund oder Chargennotiz",
+      "showTimeHint": "Erscheint zuerst in Meine Schicht.",
+      "dueTimeHint": "Ziel zum Fertigstellen — danach als fällig markiert.",
+      "completeByTimeHint": "Letzte Chance in Meine Schicht, bevor es verschwindet.",
+      "shiftTimingOverview": "Anzeigen · fällig · fertig bis (Schichtzeiten)."
     },
     "recordKind": "Art",
     "recordKindForm": "Formular",
@@ -4377,7 +4381,9 @@
     "reviewPublishedNeedsFields": "Veröffentlichtes Formular „{{title}}“ hat noch keine Fragen",
     "reviewNoSubmissionsYet": "„{{title}}“ hat noch keine Antworten",
     "submissionsDialogHintShort": "Antworten vom Schicht auch in Aufgaben und Analysen.",
-    "submissionsDialogHintDesktop": "Antworten von der Schicht ansehen und exportieren. Dieselben Einsendungen erscheinen in Aufgaben und"
+    "submissionsDialogHintDesktop": "Antworten von der Schicht ansehen und exportieren. Dieselben Einsendungen erscheinen in Aufgaben und",
+    "readinessShowMore": "{{count}} weitere anzeigen",
+    "readinessShowLess": "Weniger anzeigen"
   },
   "updates": {
     "1Week": "1 Woche",

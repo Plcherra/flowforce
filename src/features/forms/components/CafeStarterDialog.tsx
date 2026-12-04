@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,8 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { appLanguageFromTag } from "@/i18n/resolveLanguage";
 import { useAuth } from "@/hooks/useAuth";
 import { useCan } from "@/hooks/useCan";
@@ -19,16 +17,17 @@ import { useProfile } from "@/hooks/useProfile";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client"; // pragma: allowlist secret
 import type { Json } from "@/integrations/supabase/types"; // pragma: allowlist secret
+import { CafeStarterTemplateSection } from "@/features/forms/components/CafeStarterTemplateSection";
 import { deleteFormRow, insertFormRow, replaceFormFields } from "@/features/forms/repositories/formsRepository";
 import { useForms } from "@/features/forms/hooks/useForms";
 import {
   applyCafeStarter,
-  cafeCopyKey,
   cafeDefaultWindow,
-  cafeItemCopyKey,
   cafeStarterGate,
   cafeWindowProblem,
   CAFE_STARTER_SPECS,
+  cafeCopyKey,
+  cafeItemCopyKey,
   findBaristaRole,
   pendingCafeLists,
   type CafeListKey,
@@ -59,8 +58,17 @@ export default function CafeStarterDialog({
   const { roles, loading: rolesLoading } = useCompanyRoles();
   const { forms } = useForms();
   const [windows, setWindows] = useState<Windows>(freshWindows);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState(!1);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const companyId = profile?.companyId ?? profile?.company_id ?? null;
+
+  useEffect(() => {
+    if (!open) return;
+    const id = window.requestAnimationFrame(() => {
+      titleRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [open]);
   const barista = findBaristaRole(roles);
   const gate = cafeStarterGate({
     canCreateForms: can("createForms"),
@@ -87,7 +95,7 @@ export default function CafeStarterDialog({
 
   const apply = async () => {
     if (!user || !companyId || gate !== "apply" || timeProblem != null) return;
-    setPending(true);
+    setPending(!!1);
     try {
       const result = await applyCafeStarter({
         roles,
@@ -155,7 +163,7 @@ export default function CafeStarterDialog({
         });
       }
       onApplied();
-      onOpenChange(false);
+      onOpenChange(!1);
     } catch (error) {
       logger.error("Cafe starter failed", { error, tags: ["forms", "cafe"] });
       const due = error instanceof Error && error.message === "due";
@@ -165,7 +173,7 @@ export default function CafeStarterDialog({
         variant: "destructive",
       });
     } finally {
-      setPending(false);
+      setPending(!1);
     }
   };
 
@@ -174,9 +182,12 @@ export default function CafeStarterDialog({
       <DialogContent
         className="max-h-[85vh] overflow-y-auto sm:max-w-lg"
         data-testid="cafe-starter-dialog"
+        onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{t("forms.cafe.starter")}</DialogTitle>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
+            {t("forms.cafe.starter")}
+          </DialogTitle>
           <DialogDescription>
             {t("forms.cafe.help", { shift: t("tasks.myShift") })}
           </DialogDescription>
@@ -197,62 +208,13 @@ export default function CafeStarterDialog({
             ) : null}
           </section>
           {CAFE_STARTER_SPECS.map((spec) => (
-            <section
+            <CafeStarterTemplateSection
               key={spec.key}
-              className="space-y-2 rounded-md border p-3"
-              data-testid={`cafe-list-${spec.key}`}
-            >
-              <h3 className="text-sm font-semibold">
-                {t(cafeCopyKey(spec.key, "Title"))}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {t(cafeCopyKey(spec.key, "Description"))}
-              </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {spec.fields.map((field, index) => (
-                  <li key={cafeItemCopyKey(spec.key, index)} data-testid={`cafe-item-${spec.key}-${index + 1}`}>
-                    {t(cafeItemCopyKey(spec.key, index))}
-                    {field.fieldType !== "yes_no" ? (
-                      <span className="ml-1 text-muted-foreground">
-                        ({t(`forms.cafe.fieldType_${field.fieldType}`)})
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor={`cafe-show-at-${spec.key}`}>{t("forms.showTime")}</Label>
-                  <Input
-                    id={`cafe-show-at-${spec.key}`}
-                    type="time"
-                    data-testid={`cafe-show-from-${spec.key}`}
-                    value={windows[spec.key].showAt}
-                    onChange={(event) => setWindow(spec.key, "showAt", event.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`cafe-due-time-${spec.key}`}>{t("forms.dueTime")}</Label>
-                  <Input
-                    id={`cafe-due-time-${spec.key}`}
-                    type="time"
-                    data-testid={`cafe-due-at-${spec.key}`}
-                    value={windows[spec.key].dueTime}
-                    onChange={(event) => setWindow(spec.key, "dueTime", event.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`cafe-complete-${spec.key}`}>{t("forms.completeByTime")}</Label>
-                  <Input
-                    id={`cafe-complete-${spec.key}`}
-                    type="time"
-                    data-testid={`cafe-complete-by-${spec.key}`}
-                    value={windows[spec.key].completeBy}
-                    onChange={(event) => setWindow(spec.key, "completeBy", event.target.value)}
-                  />
-                </div>
-              </div>
-            </section>
+              spec={spec}
+              window={windows[spec.key]}
+              collapsibleDefaultOpen={!1}
+              onWindowChange={(field, value) => setWindow(spec.key, field, value)}
+            />
           ))}
           {timeProblem ? (
             <p className="text-sm text-destructive" data-testid="cafe-starter-due">
@@ -274,7 +236,7 @@ export default function CafeStarterDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => onOpenChange(!1)}
             disabled={pending}
           >
             {t("common.cancel")}

@@ -75,6 +75,7 @@ export function FormsReadinessPanel({
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(!1);
+  const [reviewExpanded, setReviewExpanded] = useState(!1);
   const formIds = useMemo(() => forms.map((form) => form.id), [forms]);
 
   const readinessQuery = useQuery({
@@ -130,13 +131,13 @@ export function FormsReadinessPanel({
     [forms, readinessQuery.data],
   );
 
-  const headline = [
-    `${t("forms.readinessPublished")} ${summary.publishedForms}`,
-    `${t("forms.readinessSubmissions")} ${summary.totalSubmissions}`,
-    `${t("forms.readinessRequiredFields")} ${
-      readinessQuery.isLoading ? "…" : summary.requiredFields
-    }`,
-  ];
+  const requiredCount = readinessQuery.isLoading ? "…" : summary.requiredFields;
+  const reviewVisibleLimit = 3;
+  const reviewItems = summary.reviewItems;
+  const hiddenReviewCount = Math.max(0, reviewItems.length - reviewVisibleLimit);
+  const reviewSlice = reviewExpanded
+    ? reviewItems
+    : reviewItems.slice(0, reviewVisibleLimit);
 
   const showDetails = !isMobile || expanded;
 
@@ -148,7 +149,20 @@ export function FormsReadinessPanel({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold">{t("forms.formsReadiness")}</p>
-          <p className="truncate text-xs text-muted-foreground">{headline.join(" · ")}</p>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:gap-x-3 sm:gap-y-1">
+            <div>
+              <dt className="inline">{t("forms.readinessPublished")}: </dt>
+              <dd className="inline font-medium text-foreground">{summary.publishedForms}</dd>
+            </div>
+            <div>
+              <dt className="inline">{t("forms.readinessSubmissions")}: </dt>
+              <dd className="inline font-medium text-foreground">{summary.totalSubmissions}</dd>
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <dt className="inline">{t("forms.readinessRequiredFields")}: </dt>
+              <dd className="inline font-medium text-foreground">{requiredCount}</dd>
+            </div>
+          </dl>
         </div>
         {isMobile ? (
           <Button
@@ -195,13 +209,13 @@ export function FormsReadinessPanel({
         </p>
       ) : null}
 
-      {summary.reviewItems.length > 0 ? (
+      {reviewItems.length > 0 ? (
         <div className="mt-2 space-y-1.5">
           <p className="text-xs font-medium text-foreground">
             {t("forms.formReviewNeeded")}
           </p>
           <ul className="space-y-1">
-            {summary.reviewItems.slice(0, isMobile ? 3 : 5).map((item) => (
+            {reviewSlice.map((item) => (
               <li
                 key={item.id}
                 className={cn(
@@ -213,6 +227,28 @@ export function FormsReadinessPanel({
               </li>
             ))}
           </ul>
+          {hiddenReviewCount > 0 && !reviewExpanded ? (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto px-0 text-xs"
+              onClick={() => setReviewExpanded(!!1)}
+            >
+              {t("forms.readinessShowMore", { count: hiddenReviewCount })}
+            </Button>
+          ) : null}
+          {reviewExpanded && reviewItems.length > reviewVisibleLimit ? (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto px-0 text-xs"
+              onClick={() => setReviewExpanded(!1)}
+            >
+              {t("forms.readinessShowLess")}
+            </Button>
+          ) : null}
         </div>
       ) : (
         <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">

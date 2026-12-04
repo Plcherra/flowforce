@@ -25,10 +25,10 @@ export function runCafeStarterTests() {
   const opening = cafeDefaultWindow("opening");
   const closing = cafeDefaultWindow("closing");
   assert.equal(opening.showAt, "05:30");
-  assert.equal(opening.dueTime, "09:00");
+  assert.equal(opening.dueTime, "07:00");
   assert.equal(opening.completeBy, "09:00");
   assert.equal(closing.showAt, "16:00");
-  assert.equal(closing.dueTime, "21:30");
+  assert.equal(closing.dueTime, "21:00");
   assert.equal(closing.completeBy, "21:30");
   assert.notEqual(opening.showAt, closing.showAt);
   assert.equal(cafeWindowProblem(opening.showAt, opening.dueTime, opening.completeBy), null);
@@ -61,7 +61,7 @@ export function runCafeStarterTests() {
   assert.deepEqual(distribution.roleIds, ["role-barista"]);
   assert.equal(distribution.timeMode, "shift_day");
   assert.equal(distribution.showAt, "05:30");
-  assert.equal(distribution.dueTime, "09:00");
+  assert.equal(distribution.dueTime, "07:00");
   assert.equal(distribution.completeBy, "09:00");
   assert.equal(readCafeStarterList(settings), "opening");
   const fields = cafeListFields(["Turn on the espresso machine", "Count the till"]);

@@ -4095,7 +4095,11 @@
       "wasteTitle": "Journal des déchets",
       "wasteDescription": "Suivre pertes et poids.",
       "wasteItem1": "Poids des déchets (kg)",
-      "wasteItem2": "Motif ou notes de lot"
+      "wasteItem2": "Motif ou notes de lot",
+      "showTimeHint": "Première apparition dans Mon service.",
+      "dueTimeHint": "Objectif de fin — marqué en retard après.",
+      "completeByTimeHint": "Dernière chance sur Mon service avant masquage.",
+      "shiftTimingOverview": "Afficher · échéance · terminer avant (heures du service)."
     },
     "recordKind": "Type",
     "recordKindForm": "Formulaire",
@@ -4377,7 +4381,9 @@
     "reviewPublishedNeedsFields": "Le formulaire publié « {{title}} » n’a pas encore de questions",
     "reviewNoSubmissionsYet": "« {{title}} » n’a pas encore de réponses",
     "submissionsDialogHintShort": "Les réponses du service apparaissent aussi dans Tâches et Analyses.",
-    "submissionsDialogHintDesktop": "Voir et exporter les réponses du service. Les mêmes envois apparaissent dans Tâches et"
+    "submissionsDialogHintDesktop": "Voir et exporter les réponses du service. Les mêmes envois apparaissent dans Tâches et",
+    "readinessShowMore": "Afficher {{count}} de plus",
+    "readinessShowLess": "Afficher moins"
   },
   "updates": {
     "1Week": "1 semaine",

@@ -4095,7 +4095,11 @@
       "wasteTitle": "Registo de resíduos",
       "wasteDescription": "Acompanhar desperdício e pesos.",
       "wasteItem1": "Peso de resíduos (kg)",
-      "wasteItem2": "Motivo ou notas de lote"
+      "wasteItem2": "Motivo ou notas de lote",
+      "showTimeHint": "Aparece primeiro em O meu turno.",
+      "dueTimeHint": "Meta para terminar — fica em atraso depois disto.",
+      "completeByTimeHint": "Última hipótese no turno antes de desaparecer.",
+      "shiftTimingOverview": "Mostrar · prazo · concluir até (horas do turno)."
     },
     "recordKind": "Tipo",
     "recordKindForm": "Formulário",
@@ -4377,7 +4381,9 @@
     "reviewPublishedNeedsFields": "O formulário publicado « {{title}} » ainda não tem perguntas",
     "reviewNoSubmissionsYet": "« {{title}} » ainda não tem respostas",
     "submissionsDialogHintShort": "As respostas do turno também aparecem em Tarefas e Análises.",
-    "submissionsDialogHintDesktop": "Ver e exportar respostas do turno. Os mesmos envios aparecem em Tarefas e"
+    "submissionsDialogHintDesktop": "Ver e exportar respostas do turno. Os mesmos envios aparecem em Tarefas e",
+    "readinessShowMore": "Ver mais {{count}}",
+    "readinessShowLess": "Ver menos"
   },
   "updates": {
     "1Week": "1 semana",

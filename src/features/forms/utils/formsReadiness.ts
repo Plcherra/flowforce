@@ -129,7 +129,7 @@ export function buildFormsReadinessSummary({
   );
 
   const reviewItems = [
-    ...formsWithoutFields.slice(0, 4).map((form) => ({
+    ...formsWithoutFields.map((form) => ({
       id: `fields-${form.id}`,
       labelKey:
         form.status === "draft"
@@ -138,7 +138,7 @@ export function buildFormsReadinessSummary({
       title: formTitle(form),
       severity: "warning" as const, // pragma: allowlist secret
     })),
-    ...formsWithoutSubmissions.slice(0, 4).map((form) => ({
+    ...formsWithoutSubmissions.map((form) => ({
       id: `submission-${form.id}`,
       labelKey: "forms.reviewNoSubmissionsYet",
       title: formTitle(form),

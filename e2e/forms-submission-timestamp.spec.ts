@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { formsListDesktop } from "./helpers/formsListSurface";
+import {
+  deleteE2eFormsByPrefixViaApi,
+  deleteFormByTitleThroughUi,
+} from "./helpers/formsCleanup";
 import { missingE2eEnv, playwrightBaseURL } from "./required-env";
 
 const runTitle = `e2e-ts-${Date.now()}`;
@@ -9,6 +13,11 @@ test.beforeAll(() => {
   if (missing.length > 0) {
     throw new Error(`Missing environment variables: ${missing.join(", ")}`);
   }
+});
+
+test.afterEach(async ({ page }) => {
+  await deleteFormByTitleThroughUi(page, runTitle).catch(() => undefined);
+  await deleteE2eFormsByPrefixViaApi(page);
 });
 
 test("submission stores a real submitted_at visible in the dialog", async ({ page }) => {
