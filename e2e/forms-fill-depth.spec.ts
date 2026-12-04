@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { formsListDesktop } from "./helpers/formsListSurface";
 import { missingE2eEnv } from "./required-env";
 
 const OPEN_FORM_ID = "22222222-2222-4222-8222-222222222222";
@@ -51,10 +52,11 @@ test("open form fill dialog shows field list without storing a submission", asyn
   await page.goto("/app/forms");
   await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 30_000 });
   await page.locator("#forms-search").fill("E2E open form");
-  await expect(page.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
+  const list = formsListDesktop(page);
+  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByTestId(`form-fill-${OPEN_FORM_ID}`).click();
+  await list.getByTestId(`form-fill-${OPEN_FORM_ID}`).click();
 
   await expect(page.getByTestId("form-fill-list")).toBeVisible({
     timeout: 45_000,

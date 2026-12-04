@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { formsListDesktop } from "./helpers/formsListSurface";
 import { missingE2eEnv } from "./required-env";
 
 const OPEN_FORM_ID = "22222222-2222-4222-8222-222222222222";
@@ -55,12 +56,13 @@ test("forms page gates create, fill, submissions, and manage delete", async ({ p
   await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("forms-new-button")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("cafe-starter-button")).toBeVisible();
+  let list = formsListDesktop(page);
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
+  await expect(list.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible();
-  await expect(page.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toBeVisible();
+  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible();
+  await expect(list.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toBeVisible();
   await page.screenshot({ path: "/opt/cursor/artifacts/forms-permissions-baseline.png" });
 
   await denyKeys(page, MANAGE_CREATE_KEYS);
@@ -69,7 +71,8 @@ test("forms page gates create, fill, submissions, and manage delete", async ({ p
   await expect(page.getByTestId("forms-new-button")).toHaveCount(0);
   await expect(page.getByTestId("cafe-starter-button")).toHaveCount(0);
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
+  list = formsListDesktop(page);
+  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
   await page.screenshot({ path: "/opt/cursor/artifacts/forms-no-create-manage.png" });
@@ -77,7 +80,8 @@ test("forms page gates create, fill, submissions, and manage delete", async ({ p
   await allowKeys(page, [...MANAGE_CREATE_KEYS]);
   await page.reload();
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
+  list = formsListDesktop(page);
+  await expect(list.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByRole("button", { name: "Delete form" })).toBeVisible({
@@ -88,17 +92,19 @@ test("forms page gates create, fill, submissions, and manage delete", async ({ p
   await denyKeys(page, [SUBMIT_KEY]);
   await page.reload();
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toHaveCount(0);
+  list = formsListDesktop(page);
+  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toHaveCount(0);
   await page.screenshot({ path: "/opt/cursor/artifacts/forms-no-submit.png" });
 
   await allowKeys(page, [SUBMIT_KEY]);
   await denyKeys(page, READ_KEYS);
   await page.reload();
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
+  list = formsListDesktop(page);
+  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toHaveCount(0);
+  await expect(list.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toHaveCount(0);
   await page.screenshot({ path: "/opt/cursor/artifacts/forms-no-submissions-read.png" });
 });
 

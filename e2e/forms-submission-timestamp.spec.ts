@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { formsListDesktop } from "./helpers/formsListSurface";
 import { missingE2eEnv, playwrightBaseURL } from "./required-env";
 
 const runTitle = `e2e-ts-${Date.now()}`;
@@ -34,7 +35,8 @@ test("submission stores a real submitted_at visible in the dialog", async ({ pag
   });
 
   await page.locator("#forms-search").fill(runTitle);
-  const row = page.getByTestId(/form-row-/).first();
+  const list = formsListDesktop(page);
+  const row = list.getByTestId(/form-row-/).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
   await row.getByTestId(/form-fill-/).click();
 
@@ -46,7 +48,10 @@ test("submission stores a real submitted_at visible in the dialog", async ({ pag
   });
 
   await page.locator("#forms-search").fill(runTitle);
-  await page.getByRole("button", { name: "View submissions" }).first().click();
+  await formsListDesktop(page)
+    .getByRole("button", { name: "View submissions" })
+    .first()
+    .click();
   await expect(page.getByTestId("form-submissions-dialog")).toBeVisible({
     timeout: 30_000,
   });

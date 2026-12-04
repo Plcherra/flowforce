@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { formsListDesktop } from "./helpers/formsListSurface";
 import { fulfillGetWithJson } from "./routeJson";
 import { missingE2eEnv } from "./required-env";
 
@@ -45,11 +46,12 @@ test("edit published form walks builder steps with fields and blocks publish wri
 
   await page.goto("/app/forms");
   await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 30_000 });
+  const list = formsListDesktop(page);
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
+  await expect(list.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByTestId(`form-edit-${OPEN_FORM_ID}`).click();
+  await list.getByTestId(`form-edit-${OPEN_FORM_ID}`).click();
   await expect(page.getByTestId("form-builder")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("form-builder-step-basics")).toBeVisible();
 
@@ -147,8 +149,9 @@ test("createForms and manageForms gate edit and new form", async ({ page }) => {
   await signIn(page);
 
   await page.goto("/app/forms");
+  let list = formsListDesktop(page);
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-edit-${OPEN_FORM_ID}`)).toBeVisible({
+  await expect(list.getByTestId(`form-edit-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
 
@@ -157,8 +160,9 @@ test("createForms and manageForms gate edit and new form", async ({ page }) => {
   await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("forms-new-button")).toHaveCount(0);
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-edit-${OPEN_FORM_ID}`)).toHaveCount(0);
-  await expect(page.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
+  list = formsListDesktop(page);
+  await expect(list.getByTestId(`form-edit-${OPEN_FORM_ID}`)).toHaveCount(0);
+  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
   await page.screenshot({ path: "/opt/cursor/artifacts/forms-builder-gated.png" });

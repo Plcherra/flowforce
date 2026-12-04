@@ -129,7 +129,7 @@ export function FormsSection({
           </div>
         ) : (
           <>
-            <div className="md:hidden">
+            <div className="md:hidden" data-testid="forms-mobile-surface">
               <FormsMobileList
                 forms={forms}
                 translations={translations}
@@ -145,7 +145,10 @@ export function FormsSection({
                 onViewSubmissions={onViewSubmissions}
               />
             </div>
-            <div className={`relative hidden md:block ${formsTableScroller}`}>
+            <div
+              className={`relative hidden md:block ${formsTableScroller}`}
+              data-testid="forms-desktop-surface"
+            >
             {refreshing && (
               <div className="absolute right-4 top-3 z-10 flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" />
