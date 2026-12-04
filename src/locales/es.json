@@ -4099,7 +4099,8 @@
       "showTimeHint": "Primera vez que aparece en Mi turno.",
       "dueTimeHint": "Objetivo de fin — pasa a “pendiente” después.",
       "completeByTimeHint": "Última hora en Mi turno antes de ocultarse.",
-      "shiftTimingOverview": "Mostrar · vence · completar (horas del turno)."
+      "shiftTimingOverview": "Mostrar · vence · completar (horas del turno).",
+      "applyWithCount": "Añadir {{count}} formularios de cafetería"
     },
     "recordKind": "Tipo",
     "recordKindForm": "Formulario",
@@ -4383,7 +4384,10 @@
     "submissionsDialogHintShort": "Las respuestas del turno también aparecen en Tareas y Analítica.",
     "submissionsDialogHintDesktop": "Consulta y exporta respuestas del turno. Los mismos envíos aparecen en Tareas y",
     "readinessShowMore": "Ver {{count}} más",
-    "readinessShowLess": "Ver menos"
+    "readinessShowLess": "Ver menos",
+    "fillBlockedPermission": "No tienes permiso para rellenar este formulario.",
+    "fillBlockedWindow": "Este formulario no está abierto para rellenar ahora.",
+    "fillBlockedAudience": "Tu rol o tienda no está en la lista de relleno de este formulario."
   },
   "updates": {
     "1Week": "1 semana",

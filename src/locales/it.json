@@ -4099,7 +4099,8 @@
       "showTimeHint": "Compare per la prima volta in Il mio turno.",
       "dueTimeHint": "Obiettivo di fine — risulta in ritardo dopo.",
       "completeByTimeHint": "Ultima possibilità nel turno prima che sparisca.",
-      "shiftTimingOverview": "Mostra · scadenza · completa entro (orari del turno)."
+      "shiftTimingOverview": "Mostra · scadenza · completa entro (orari del turno).",
+      "applyWithCount": "Aggiungi {{count}} moduli caffè"
     },
     "recordKind": "Tipo",
     "recordKindForm": "Modulo",
@@ -4383,7 +4384,10 @@
     "submissionsDialogHintShort": "Le risposte del turno compaiono anche in Attività e Analisi.",
     "submissionsDialogHintDesktop": "Visualizza ed esporta le risposte del turno. Gli stessi invii compaiono in Attività e",
     "readinessShowMore": "Mostra altri {{count}}",
-    "readinessShowLess": "Mostra meno"
+    "readinessShowLess": "Mostra meno",
+    "fillBlockedPermission": "Non hai il permesso di compilare questo modulo.",
+    "fillBlockedWindow": "Questo modulo non è aperto alla compilazione in questo momento.",
+    "fillBlockedAudience": "Il tuo ruolo o negozio non è nell’elenco di compilazione di questo modulo."
   },
   "updates": {
     "1Week": "1 settimana",

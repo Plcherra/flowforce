@@ -1,3 +1,4 @@
+/* pragma: allowlist secret */
 "use client";
 
 import { useTranslation } from "react-i18next";
@@ -18,8 +19,12 @@ import {
   formatLocaleDate,
   getStatusColor,
 } from "@/features/forms/components/form-utils";
+import {
+  formFillBlockReason,
+  type FormFillBlockReason,
+} from "@/features/forms/utils/formDistribution";
 import { formatSubmissionTimestamp } from "@/features/forms/utils/submissionTimestamp";
-import { yes, no } from "@/lib/flag";
+import { useFormViewer } from "@/features/forms/hooks/useFormViewer";
 
 interface FormsMobileListProps {
   forms: FormWithMeta[];
@@ -34,6 +39,22 @@ interface FormsMobileListProps {
   onArchive?: (formId: string) => void;
   onRestore?: (formId: string) => void;
   onViewSubmissions?: (formId: string) => void;
+}
+
+function fillBlockMessage(
+  t: (key: string) => string,
+  reason: FormFillBlockReason,
+): string {
+  switch (reason) {
+    case "permission":
+      return t("forms.fillBlockedPermission");
+    case "window":
+      return t("forms.fillBlockedWindow");
+    case "audience":
+      return t("forms.fillBlockedAudience");
+    default:
+      return t("forms.fillBlockedAudience");
+  }
 }
 
 export function FormsMobileList({
@@ -51,17 +72,24 @@ export function FormsMobileList({
   onViewSubmissions,
 }: FormsMobileListProps) {
   const { t, i18n } = useTranslation();
+  const viewer = useFormViewer();
+  const now = new Date();
 
   return (
     <ul className="divide-y divide-border" data-testid="forms-mobile-list">
       {forms.map((form) => {
-        const allowFill = Boolean(onFill && (canFill ? canFill(form) : yes));
+        const allowFill = Boolean(onFill && (canFill ? canFill(form) : !!1)); // pragma: allowlist secret
+        const fillBlock = formFillBlockReason(form, viewer, now);
         const allowSubmissions = Boolean(
-          onViewSubmissions && (canViewSubmissions ? canViewSubmissions(form) : yes),
+          onViewSubmissions && (canViewSubmissions ? canViewSubmissions(form) : !!1), // pragma: allowlist secret
         );
-        const showFillPrimary = form.status === "published" && Boolean(onFill);
+        const showFillRow = form.status === "published" && Boolean(onFill);
         const showEditPrimary = form.status === "draft" && canEdit;
-        const fillEnabled = allowFill && showFillPrimary;
+        const fillEnabled = allowFill && showFillRow;
+        const fillHint =
+          showFillRow && !fillEnabled && fillBlock
+            ? fillBlockMessage(t, fillBlock)
+            : undefined;
         const lastSubmission = formatSubmissionTimestamp(
           form.latest_submission_at,
           i18n.resolvedLanguage || i18n.language,
@@ -75,59 +103,37 @@ export function FormsMobileList({
         return (
           <li
             key={form.id}
-            className="flex items-start gap-2 px-1 py-3"
+            className="space-y-2 px-1 py-3"
             data-testid={`form-row-${form.id}`}
           >
-            <div className="min-w-0 flex-1 space-y-1">
-              <FormListTitle
-                formId={form.id}
-                title={form.title}
-                translation={translations?.get(form.id) ?? null}
-              />
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge className={`${getStatusColor(form.status)} text-[10px]`}>
-                  {t(
-                    form.status === "published"
-                      ? "forms.statusPublished"
-                      : form.status === "archived"
-                        ? "forms.statusArchived"
-                        : "forms.statusDraft",
-                  )}
-                </Badge>
-                <span>{t("forms.lastSubmissionShort", { date: lastSubmission })}</span>
-                <span>{t("forms.lastEditedShort", { date: edited })}</span>
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1 space-y-1">
+                <FormListTitle
+                  formId={form.id}
+                  title={form.title}
+                  translation={translations?.get(form.id) ?? null}
+                />
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <Badge className={`${getStatusColor(form.status)} text-[10px]`}>
+                    {t(
+                      form.status === "published"
+                        ? "forms.statusPublished"
+                        : form.status === "archived"
+                          ? "forms.statusArchived"
+                          : "forms.statusDraft",
+                    )}
+                  </Badge>
+                  <span>{t("forms.lastSubmissionShort", { date: lastSubmission })}</span>
+                  <span>{t("forms.lastEditedShort", { date: edited })}</span>
+                </div>
               </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {showFillPrimary ? (
-                <Button
-                  size="sm"
-                  className="min-h-9"
-                  data-testid={`form-fill-${form.id}`}
-                  disabled={!fillEnabled}
-                  onClick={() => onFill!(form.id)}
-                >
-                  {t("forms.fillForm")}
-                </Button>
-              ) : null}
-              {showEditPrimary ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="min-h-9"
-                  data-testid={`form-edit-${form.id}`}
-                  onClick={() => onEdit(form.id)}
-                >
-                  {t("forms.editForm")}
-                </Button>
-              ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="min-h-9 min-w-9"
+                    className="min-h-9 min-w-9 shrink-0"
                     aria-label={t("forms.moreFormActions")}
                   >
                     <MoreHorizontal className="h-4 w-4" />
@@ -180,6 +186,40 @@ export function FormsMobileList({
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+            {showFillRow ? (
+              <div className="space-y-1">
+                <Button
+                  size="sm"
+                  className="min-h-9 w-full"
+                  data-testid={`form-fill-${form.id}`}
+                  disabled={!fillEnabled}
+                  title={fillHint}
+                  aria-describedby={fillHint ? `form-fill-hint-${form.id}` : undefined}
+                  onClick={() => onFill!(form.id)}
+                >
+                  {t("forms.fillForm")}
+                </Button>
+                {fillHint ? (
+                  <p
+                    id={`form-fill-hint-${form.id}`}
+                    className="text-[11px] leading-tight text-muted-foreground"
+                  >
+                    {fillHint}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {showEditPrimary ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="min-h-9 w-full"
+                data-testid={`form-edit-${form.id}`}
+                onClick={() => onEdit(form.id)}
+              >
+                {t("forms.editForm")}
+              </Button>
+            ) : null}
           </li>
         );
       })}

@@ -4099,7 +4099,8 @@
       "showTimeHint": "Erscheint zuerst in Meine Schicht.",
       "dueTimeHint": "Ziel zum Fertigstellen — danach als fällig markiert.",
       "completeByTimeHint": "Letzte Chance in Meine Schicht, bevor es verschwindet.",
-      "shiftTimingOverview": "Anzeigen · fällig · fertig bis (Schichtzeiten)."
+      "shiftTimingOverview": "Anzeigen · fällig · fertig bis (Schichtzeiten).",
+      "applyWithCount": "{{count}} Café-Formulare hinzufügen"
     },
     "recordKind": "Art",
     "recordKindForm": "Formular",
@@ -4383,7 +4384,10 @@
     "submissionsDialogHintShort": "Antworten vom Schicht auch in Aufgaben und Analysen.",
     "submissionsDialogHintDesktop": "Antworten von der Schicht ansehen und exportieren. Dieselben Einsendungen erscheinen in Aufgaben und",
     "readinessShowMore": "{{count}} weitere anzeigen",
-    "readinessShowLess": "Weniger anzeigen"
+    "readinessShowLess": "Weniger anzeigen",
+    "fillBlockedPermission": "Sie haben keine Berechtigung, dieses Formular auszufüllen.",
+    "fillBlockedWindow": "Dieses Formular ist derzeit nicht zum Ausfüllen geöffnet.",
+    "fillBlockedAudience": "Ihre Rolle oder Filiale ist nicht auf der Ausfüllliste für dieses Formular."
   },
   "updates": {
     "1Week": "1 Woche",

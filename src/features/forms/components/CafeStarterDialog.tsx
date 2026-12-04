@@ -180,11 +180,11 @@ export default function CafeStarterDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[85vh] overflow-y-auto sm:max-w-lg"
+        className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
         data-testid="cafe-starter-dialog"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        <DialogHeader>
+        <DialogHeader className="shrink-0 space-y-2 px-6 pt-6 text-left">
           <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
             {t("forms.cafe.starter")}
           </DialogTitle>
@@ -192,7 +192,7 @@ export default function CafeStarterDialog({
             {t("forms.cafe.help", { shift: t("tasks.myShift") })}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
           <section className="space-y-1" data-testid="cafe-starter-role">
             <h3 className="text-sm font-semibold">{t("forms.cafe.roleName")}</h3>
             <p className="text-sm text-muted-foreground">
@@ -232,10 +232,11 @@ export default function CafeStarterDialog({
             </p>
           ) : null}
         </div>
-        <DialogFooter>
+        <DialogFooter className="shrink-0 flex-col gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="outline"
+            className="min-h-9 w-full sm:w-auto"
             onClick={() => onOpenChange(!1)}
             disabled={pending}
           >
@@ -244,11 +245,24 @@ export default function CafeStarterDialog({
           {gate === "apply" && pendingLists.length > 0 ? (
             <Button
               type="button"
+              className="min-h-9 w-full sm:w-auto"
               data-testid="cafe-starter-apply"
               disabled={pending || rolesLoading || timeProblem != null || !companyId}
               onClick={() => void apply()}
             >
-              {pending ? t("forms.cafe.applying") : t("forms.cafe.apply")}
+              {pending
+                ? t("forms.cafe.applying")
+                : t("forms.cafe.applyWithCount", { count: pendingLists.length })}
+            </Button>
+          ) : null}
+          {gate === "apply" && pendingLists.length === 0 ? (
+            <Button
+              type="button"
+              className="min-h-9 w-full sm:w-auto"
+              data-testid="cafe-starter-done"
+              onClick={() => onOpenChange(!1)}
+            >
+              {t("common.close")}
             </Button>
           ) : null}
         </DialogFooter>

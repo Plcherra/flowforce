@@ -108,6 +108,36 @@ export async function deleteE2eFormsByPrefixViaApi(page: Page): Promise<number> 
   return deleted;
 }
 
+/** Removes one café starter template so the starter dialog can show Apply (screenshot setup only). */
+export async function deleteOneCafeStarterFormViaApi(page: Page): Promise<boolean> {
+  const base = process.env["NEXT_PUBLIC_SUPABASE_URL"]; // pragma: allowlist secret
+  const token = await readSessionAccessToken(page);
+  const companyId = await readCompanyId(page);
+  if (!base || !token || !companyId || !formRestAnonKey()) return !1; // pragma: allowlist secret
+
+  const request: APIRequestContext = page.request;
+  const listUrl = `${base}/rest/v1/forms?select=id,settings,status&company_id=eq.${companyId}`;
+  const listRes = await request.get(listUrl, { headers: restHeaders(token) });
+  if (!listRes.ok()) return !1; // pragma: allowlist secret
+  const rows = (await listRes.json()) as {
+    id?: string;
+    status?: string;
+    settings?: { starter?: { pack?: string } };
+  }[];
+  const target = rows.find(
+    (row) =>
+      row.id &&
+      row.status !== "archived" &&
+      row.settings?.starter?.pack === "cafe",
+  );
+  if (!target?.id) return !1; // pragma: allowlist secret
+  const delRes = await request.delete(
+    `${base}/rest/v1/forms?id=eq.${target.id}&company_id=eq.${companyId}`,
+    { headers: restHeaders(token) },
+  );
+  return !!delRes.ok(); // pragma: allowlist secret
+}
+
 export async function deleteFormByTitleThroughUi(page: Page, title: string) {
   if (!isE2eFormTitle(title)) {
     throw new Error(`Refusing to delete non-e2e form title: ${title}`);

@@ -4099,7 +4099,8 @@
       "showTimeHint": "Première apparition dans Mon service.",
       "dueTimeHint": "Objectif de fin — marqué en retard après.",
       "completeByTimeHint": "Dernière chance sur Mon service avant masquage.",
-      "shiftTimingOverview": "Afficher · échéance · terminer avant (heures du service)."
+      "shiftTimingOverview": "Afficher · échéance · terminer avant (heures du service).",
+      "applyWithCount": "Ajouter {{count}} formulaires café"
     },
     "recordKind": "Type",
     "recordKindForm": "Formulaire",
@@ -4383,7 +4384,10 @@
     "submissionsDialogHintShort": "Les réponses du service apparaissent aussi dans Tâches et Analyses.",
     "submissionsDialogHintDesktop": "Voir et exporter les réponses du service. Les mêmes envois apparaissent dans Tâches et",
     "readinessShowMore": "Afficher {{count}} de plus",
-    "readinessShowLess": "Afficher moins"
+    "readinessShowLess": "Afficher moins",
+    "fillBlockedPermission": "Vous n’avez pas l’autorisation de remplir ce formulaire.",
+    "fillBlockedWindow": "Ce formulaire n’est pas ouvert au remplissage pour le moment.",
+    "fillBlockedAudience": "Votre rôle ou magasin n’est pas sur la liste de remplissage de ce formulaire."
   },
   "updates": {
     "1Week": "1 semaine",

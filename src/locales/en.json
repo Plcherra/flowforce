@@ -4099,7 +4099,8 @@
       "showTimeHint": "First appears on My shift.",
       "dueTimeHint": "Target finish — shows as due after this.",
       "completeByTimeHint": "Last chance on My shift before it hides.",
-      "shiftTimingOverview": "Show · due · complete-by (shift-day times)."
+      "shiftTimingOverview": "Show · due · complete-by (shift-day times).",
+      "applyWithCount": "Add {{count}} café forms"
     },
     "recordKind": "Kind",
     "recordKindForm": "Form",
@@ -4383,7 +4384,10 @@
     "submissionsDialogHintShort": "Answers from shifts also show in Tasks and Analytics.",
     "submissionsDialogHintDesktop": "View and export answers collected on shift. The same submissions appear in Tasks and",
     "readinessShowMore": "Show {{count}} more",
-    "readinessShowLess": "Show less"
+    "readinessShowLess": "Show less",
+    "fillBlockedPermission": "You do not have permission to fill this form.",
+    "fillBlockedWindow": "This form is not open for filling right now.",
+    "fillBlockedAudience": "Your role or store is not on the fill list for this form."
   },
   "updates": {
     "1Week": "1 week",
