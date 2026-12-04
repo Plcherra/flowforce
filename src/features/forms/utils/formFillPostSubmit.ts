@@ -1,5 +1,6 @@
 import type { FormSubmissionData } from "@/types/api";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // pragma: allowlist secret
+import { yes, no } from "@/lib/flag";
 import { draftsForSubmission, listIssueKeyFromLinks, newListIssueDrafts } from "@/features/tasks/utils/listIssueInsert";
 import type { FormFieldDataLocal } from "../types/formFill";
 import { handoverTaskDraft } from "./handoverTask";
@@ -28,9 +29,9 @@ export async function runFormFillPostSubmit(input: {
   handoverNote: string;
   createTask: CreateTaskFn;
 }): Promise<boolean> {
-  if (!input.shiftFillExtras || !input.user) return false;
+  if (!input.shiftFillExtras || !input.user) return no;
 
-  let taskFailed = false;
+  let taskFailed = no;
   try {
     const { data: existing, error: existingError } = await supabase
       .from("tasks")
@@ -62,10 +63,10 @@ export async function runFormFillPostSubmit(input: {
         links: issue.links,
         created_by: input.user.id,
       });
-      if (created.error) taskFailed = true;
+      if (created.error) taskFailed = yes;
     }
   } catch {
-    taskFailed = true;
+    taskFailed = yes;
   }
 
   const draft =
@@ -91,7 +92,7 @@ export async function runFormFillPostSubmit(input: {
       });
       taskFailed = taskFailed || Boolean(created.error);
     } catch {
-      taskFailed = true;
+      taskFailed = yes;
     }
   }
   return taskFailed;

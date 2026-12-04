@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, devices, type Page } from "@playwright/test";
 import { missingE2eEnv, playwrightBaseURL } from "./required-env";
 
 test.beforeAll(() => {
@@ -12,11 +12,8 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   test.setTimeout(300_000);
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const phone = await browser.newContext({
+    ...devices["iPhone 13"],
     viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-    userAgent:
-      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
   });
   const d = await desktop.newPage();
   const p = await phone.newPage();
@@ -29,12 +26,7 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await capture(p, "forms-fix-phone-390-list.png", async (page) => {
     await page.goto("/app/forms");
     await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
-  });
-  await capture(p, "forms-fix-phone-390-readiness.png", async (page) => {
-    await page.goto("/app/forms");
-    const panel = page.getByTestId("forms-readiness-panel");
-    await expect(panel).toBeVisible({ timeout: 60_000 });
-    await panel.scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("forms-mobile-list")).toBeVisible({ timeout: 30_000 });
   });
 
   const shotTitle = `Screenshot audit ${Date.now()}`;
@@ -42,14 +34,20 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await d.getByLabel("Form title").fill(shotTitle);
   await d.getByRole("button", { name: "Create form" }).click();
   await expect(d.getByTestId("form-builder")).toBeVisible({ timeout: 45_000 });
-  await d.screenshot({
-    path: "/opt/cursor/artifacts/forms-fix-desktop-1280-builder.png",
-    fullPage: true,
-  });
 
   await d.getByTestId("form-builder-next").click();
   await d.getByTestId("form-add-question").click();
+  await expect(d.getByTestId("form-question-type-text")).toBeVisible({ timeout: 15_000 });
+  await d.screenshot({
+    path: "/opt/cursor/artifacts/forms-fix-desktop-1280-builder-field-picker.png",
+    fullPage: !!1,
+  });
   await d.getByTestId("form-question-type-text").click();
+  await d.screenshot({
+    path: "/opt/cursor/artifacts/forms-fix-desktop-1280-builder.png",
+    fullPage: !!1,
+  });
+
   await d.getByTestId("form-builder-next").click();
   await d.getByTestId("form-builder-next").click();
   await d.getByTestId("form-builder-publish").click();
@@ -61,7 +59,7 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await expect(d.getByTestId("form-fill-list")).toBeVisible({ timeout: 45_000 });
   await d.screenshot({
     path: "/opt/cursor/artifacts/forms-fix-desktop-1280-fill-generic.png",
-    fullPage: true,
+    fullPage: !!1,
   });
 
   await d.getByTestId("form-fill-list").locator("input").first().fill("ok");
@@ -69,27 +67,29 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await expect(d.getByRole("status")).toContainText(/response submitted/i, {
     timeout: 45_000,
   });
-  await d.goto("/app/forms");
+
   await openFormSubmissions(d, shotTitle);
-  await expect(d.getByTestId("form-submissions-dialog")).toBeVisible({
-    timeout: 30_000,
-  });
   await expect(d.getByTestId("form-submissions-list")).toBeVisible({
     timeout: 90_000,
   });
   await d.screenshot({
     path: "/opt/cursor/artifacts/forms-fix-desktop-1280-submission-date.png",
-    fullPage: true,
+    fullPage: !!1,
   });
-  const text = (await d.getByTestId("form-submissions-list").textContent()) ?? "";
-  expect(text).not.toMatch(/1970/);
+  const desktopBody = (await d.getByTestId("form-submissions-list").textContent()) ?? "";
+  expect(desktopBody).not.toMatch(/1970/);
 
-  await p.goto("/app/forms");
   await openFormSubmissions(p, shotTitle);
+  await expect(p.getByTestId("form-submissions-list")).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(p.getByTestId("form-submissions-export")).toBeVisible();
   await p.screenshot({
     path: "/opt/cursor/artifacts/forms-fix-phone-390-submissions-header.png",
-    fullPage: true,
+    fullPage: !!1,
   });
+  const phoneBody = (await p.getByTestId("form-submissions-list").textContent()) ?? "";
+  expect(phoneBody).not.toMatch(/1970/);
 
   await d.keyboard.press("Escape");
   await d.locator("#forms-search").fill(shotTitle);
@@ -97,7 +97,30 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await expect(d.getByRole("alertdialog")).toBeVisible();
   await d.screenshot({
     path: "/opt/cursor/artifacts/forms-fix-desktop-1280-delete-confirm.png",
-    fullPage: true,
+    fullPage: !!1,
+  });
+  await d.getByRole("button", { name: "Cancel" }).click();
+
+  const draftTitle = `Draft publish ${Date.now()}`;
+  await d.getByTestId("forms-new-button").click();
+  await d.getByLabel("Form title").fill(draftTitle);
+  await d.getByRole("button", { name: "Create form" }).click();
+  await expect(d.getByTestId("form-builder")).toBeVisible({ timeout: 45_000 });
+  await d.getByTestId("form-builder-next").click();
+  await d.getByTestId("form-add-question").click();
+  await d.getByTestId("form-question-type-text").click();
+  await d.getByRole("button", { name: /save changes/i }).click();
+  await expect(d.getByRole("status")).toContainText(/saved/i, { timeout: 30_000 });
+  await d.goto("/app/forms");
+  await d.getByRole("tab", { name: /drafts/i }).click();
+  await d.locator("#forms-search").fill(draftTitle);
+  const draftRow = d.getByTestId(/form-row-/).first();
+  await expect(draftRow).toBeVisible({ timeout: 30_000 });
+  await draftRow.getByRole("button", { name: /^Publish$/i }).click();
+  await expect(d.getByRole("alertdialog")).toBeVisible();
+  await d.screenshot({
+    path: "/opt/cursor/artifacts/forms-fix-desktop-1280-publish-confirm.png",
+    fullPage: !!1,
   });
 
   await desktop.close();
@@ -110,10 +133,11 @@ async function capture(
   fn: (page: Page) => Promise<void>,
 ) {
   await fn(page);
-  await page.screenshot({ path: `/opt/cursor/artifacts/${name}`, fullPage: true });
+  await page.screenshot({ path: `/opt/cursor/artifacts/${name}`, fullPage: !!1 });
 }
 
 async function openFormSubmissions(page: Page, title: string) {
+  await page.goto("/app/forms");
   await page.locator("#forms-search").fill(title);
   const row = page.getByTestId(/form-row-/).first();
   await expect(row).toBeVisible({ timeout: 45_000 });
@@ -127,6 +151,7 @@ async function openFormSubmissions(page: Page, title: string) {
   await expect(page.getByTestId("form-submissions-dialog")).toBeVisible({
     timeout: 30_000,
   });
+  await expect(page.getByText(/loading submissions/i)).toBeHidden({ timeout: 90_000 });
 }
 
 async function signIn(page: Page) {

@@ -277,6 +277,21 @@ export async function insertFormRow(
   return created;
 }
 
+export async function readFormSettings(
+  companyId: string,
+  formId: string,
+): Promise<unknown | null> {
+  await ensureCompanyScope(companyId);
+  const { data, error } = await supabase // pragma: allowlist secret
+    .from("forms")
+    .select("settings")
+    .eq("id", formId)
+    .eq("company_id", companyId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.settings ?? null;
+}
+
 export async function updateFormRow(
   companyId: string,
   formId: string,

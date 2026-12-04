@@ -3771,7 +3771,7 @@
     "loadingForms": "Formulare werden geladen",
     "preparingForms": "Formulare werden vorbereitet…",
     "fillFormTitle": "Formular ausfüllen",
-    "fillFormHelp": "Füll alle Felder auf der Liste aus und schick sie in den Laden.",
+    "fillFormHelp": "Fülle die Felder unten aus und sende ab.",
     "previewCloserLabel": "Wer hat die Bar geschlossen?",
     "previewCloserPlaceholder": "Name der Schlusstour",
     "previewMachineLabel": "Espressomaschine abgewischt?",
@@ -4015,7 +4015,6 @@
     "fieldNameReference": "Verwenden Sie {{example}}, um Werte aus anderen Formularfeldern zu übernehmen.",
     "fieldNumber": "Feld {{index}}",
     "fieldType": "Feldtyp",
-    "fieldsReady": "{{count}} Felder bereit",
     "fileUpload": "Datei-Upload",
     "fileUploaded": "Datei hochgeladen",
     "fillForm": "Formular ausfüllen",
@@ -4334,7 +4333,7 @@
     "publishFormConfirmBody": "{{title}} steht dem Team zum Ausfüllen bereit. Sie können es später bearbeiten.",
     "readinessRequiredFields": "Pflichtfelder",
     "readinessDetails": "Details",
-    "submissionTimeUnavailable": "Datum nicht verfügbar",
+    "submissionTimeUnavailable": "Datum unbekannt",
     "moreFormActions": "Weitere Formularaktionen",
     "lastSubmissionShort": "Zuletzt: {{date}}",
     "lastEditedShort": "Bearbeitet {{date}}",
@@ -4347,7 +4346,10 @@
     "selectStore": "Geschäft wählen",
     "previewUploadHint": "Das Team kann beim Ausfüllen eine Datei anhängen.",
     "previewLocationButton": "Aktuellen Standort verwenden",
-    "questionPickerQuick": "Schnell hinzufügen"
+    "questionPickerQuick": "Schnell hinzufügen",
+    "fieldsReady_one": "{{count}} Feld bereit",
+    "fieldsReady_other": "{{count}} Felder bereit",
+    "fieldsReady": "{{count}} Felder bereit"
   },
   "updates": {
     "1Week": "1 Woche",

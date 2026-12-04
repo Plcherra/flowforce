@@ -16,8 +16,12 @@ const formatted = formatSubmissionTimestamp(
 );
 assert.match(formatted, /2026/);
 assert.equal(
-  formatSubmissionTimestamp(null, "en", "Missing"),
-  "Missing",
+  formatSubmissionTimestamp("1970-01-01T00:00:00.000Z", "en", "Date unknown"),
+  "Date unknown",
+);
+assert.equal(
+  formatSubmissionTimestamp(null, "en", "Date unknown"),
+  "Date unknown",
 );
 
 const inserted = submissionTimestampForInsert();

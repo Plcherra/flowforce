@@ -3771,7 +3771,7 @@
     "loadingForms": "A carregar formulários",
     "preparingForms": "A preparar os seus formulários…",
     "fillFormTitle": "Preencher formulário",
-    "fillFormHelp": "Preenche todos os campos da lista e envia para a loja.",
+    "fillFormHelp": "Preenche os campos abaixo e envia.",
     "previewCloserLabel": "Quem fechou o balcão?",
     "previewCloserPlaceholder": "Nome do turno de fecho",
     "previewMachineLabel": "A máquina de café ficou limpa?",
@@ -4015,7 +4015,6 @@
     "fieldNameReference": "Use {{example}} para usar valores de outros campos do formulário.",
     "fieldNumber": "Campo {{index}}",
     "fieldType": "Tipo de campo",
-    "fieldsReady": "{{count}} campos prontos",
     "fileUpload": "Envio de arquivos",
     "fileUploaded": "Arquivo enviado",
     "fillForm": "Preencher formulário",
@@ -4334,7 +4333,7 @@
     "publishFormConfirmBody": "{{title}} ficará disponível para a equipe preencher. Você ainda pode editar depois.",
     "readinessRequiredFields": "Campos obrigatórios",
     "readinessDetails": "Detalhes",
-    "submissionTimeUnavailable": "Data indisponível",
+    "submissionTimeUnavailable": "Data desconhecida",
     "moreFormActions": "Mais ações do formulário",
     "lastSubmissionShort": "Último: {{date}}",
     "lastEditedShort": "Editado {{date}}",
@@ -4347,7 +4346,10 @@
     "selectStore": "Escolha uma loja",
     "previewUploadHint": "A equipe pode anexar um arquivo ao preencher.",
     "previewLocationButton": "Usar localização atual",
-    "questionPickerQuick": "Adicionar rápido"
+    "questionPickerQuick": "Adicionar rápido",
+    "fieldsReady_one": "{{count}} campo pronto",
+    "fieldsReady_other": "{{count}} campos prontos",
+    "fieldsReady": "{{count}} campos prontos"
   },
   "updates": {
     "1Week": "1 semana",

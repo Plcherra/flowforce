@@ -270,11 +270,6 @@
     "ticket": "FF-SPLIT-60"
   },
   {
-    "path": "src/features/forms/components/FormBuilderDialog.tsx",
-    "lines": 546,
-    "ticket": "FF-SPLIT-69"
-  },
-  {
     "path": "src/features/onboarding/components/CompanyOnboardingWizard.tsx",
     "lines": 544,
     "ticket": "FF-SPLIT-61"
@@ -313,11 +308,6 @@
     "path": "src/features/scheduling/components/ScheduleRemindersPanel.tsx",
     "lines": 523,
     "ticket": "FF-SPLIT-68"
-  },
-  {
-    "path": "src/features/forms/components/FormFillDialog.tsx",
-    "lines": 512,
-    "ticket": "FF-SPLIT-37"
   },
   {
     "path": "src/features/tasks/components/CreateTaskDialog.tsx",

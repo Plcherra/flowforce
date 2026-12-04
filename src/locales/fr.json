@@ -3771,7 +3771,7 @@
     "loadingForms": "Chargement des formulaires",
     "preparingForms": "Préparation de vos formulaires…",
     "fillFormTitle": "Remplir le formulaire",
-    "fillFormHelp": "Remplis chaque champ de la liste, puis envoie-le à la boutique.",
+    "fillFormHelp": "Remplis les champs ci-dessous et envoie.",
     "previewCloserLabel": "Qui a fermé le bar ?",
     "previewCloserPlaceholder": "Nom du service de fermeture",
     "previewMachineLabel": "La machine à expresso est essuyée ?",
@@ -4015,7 +4015,6 @@
     "fieldNameReference": "Utilisez {{example}} pour reprendre les valeurs d'autres champs du formulaire.",
     "fieldNumber": "Champ {{index}}",
     "fieldType": "Type de champ",
-    "fieldsReady": "{{count}} champs prêts",
     "fileUpload": "Téléversement de fichiers",
     "fileUploaded": "Fichier téléversé",
     "fillForm": "Remplir le formulaire",
@@ -4334,7 +4333,7 @@
     "publishFormConfirmBody": "{{title}} sera disponible pour l’équipe. Vous pourrez encore le modifier.",
     "readinessRequiredFields": "Champs obligatoires",
     "readinessDetails": "Détails",
-    "submissionTimeUnavailable": "Date indisponible",
+    "submissionTimeUnavailable": "Date inconnue",
     "moreFormActions": "Plus d’actions",
     "lastSubmissionShort": "Dernier : {{date}}",
     "lastEditedShort": "Modifié {{date}}",
@@ -4347,7 +4346,10 @@
     "selectStore": "Choisir un magasin",
     "previewUploadHint": "L’équipe peut joindre un fichier lors du remplissage.",
     "previewLocationButton": "Utiliser la position actuelle",
-    "questionPickerQuick": "Ajout rapide"
+    "questionPickerQuick": "Ajout rapide",
+    "fieldsReady_one": "{{count}} champ prêt",
+    "fieldsReady_other": "{{count}} champs prêts",
+    "fieldsReady": "{{count}} champs prêts"
   },
   "updates": {
     "1Week": "1 semaine",

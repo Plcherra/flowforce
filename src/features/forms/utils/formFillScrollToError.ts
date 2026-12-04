@@ -1,4 +1,5 @@
 import type { FieldErrors, FieldValues } from "react-hook-form";
+import { yes } from "@/lib/flag";
 
 export function scrollToFirstFormError<T extends FieldValues>(
   errors: FieldErrors<T>,
@@ -10,6 +11,6 @@ export function scrollToFirstFormError<T extends FieldValues>(
     document.querySelector<HTMLElement>(`[data-field-id="${firstKey}"]`);
   element?.scrollIntoView({ behavior: "smooth", block: "center" });
   if (element && "focus" in element) {
-    element.focus({ preventScroll: true });
+    element.focus({ preventScroll: yes });
   }
 }

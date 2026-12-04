@@ -42,13 +42,14 @@ export function FormFillList({
   showShiftExtras: boolean;
 }) {
   const { t } = useTranslation();
+  const hasRequired = fields.some((field) => Boolean(field.is_required));
   return (
     <div className="mx-auto w-full max-w-lg space-y-6" data-testid="form-fill-list">
       {description ? (
         <p className="text-sm text-muted-foreground">{description}</p>
       ) : null}
-      {fields.length > 0 ? (
-        <p className="text-sm text-destructive" role="status" id="form-fill-required-hint">
+      {hasRequired ? (
+        <p className="text-sm text-muted-foreground" role="status" id="form-fill-required-hint">
           {t("forms.requiredFieldsMarked")}
         </p>
       ) : null}

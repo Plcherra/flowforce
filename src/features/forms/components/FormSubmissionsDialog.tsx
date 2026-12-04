@@ -1,17 +1,11 @@
 import { useTranslation } from "react-i18next";
 import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Download, User, Calendar } from "lucide-react";
-import { Link } from "@/lib/router-adapter";
+import { User, Calendar } from "lucide-react";
+import { FormSubmissionsDialogHeader } from "./FormSubmissionsDialogHeader";
+import { yes, no } from "@/lib/flag";
 import { useForms } from "@/features/forms/hooks/useForms";
 import { useFormAnswerTranslations } from "@/features/forms/hooks/useFormAnswerTranslations";
 import FormFillDialog from "./FormFillDialog";
@@ -41,9 +35,9 @@ export default function FormSubmissionsDialog({
   const { getFormSubmissions, getFormFields } = useForms();
   const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
   const [fields, setFields] = useState<FormField[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState(false);
-  const [fillDialogOpen, setFillDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(no);
+  const [loadError, setLoadError] = useState(no);
+  const [fillDialogOpen, setFillDialogOpen] = useState(no);
   const answerTranslations = useFormAnswerTranslations(
     submissions.map((submission) => ({
       id: submission.id,
@@ -65,22 +59,22 @@ export default function FormSubmissionsDialog({
   }, [open, formId]);
 
   const loadData = async () => {
-    setLoading(true);
-    setLoadError(false);
+    setLoading(yes);
+    setLoadError(no);
     const [submissionsResult, fieldsResult] = await Promise.all([
       getFormSubmissions(formId),
       getFormFields(formId),
     ]);
 
     if (submissionsResult.error || fieldsResult.error) {
-      setLoadError(true);
+      setLoadError(yes);
       setSubmissions([]);
       setFields([]);
     } else {
       setSubmissions((submissionsResult.data ?? []) as FormSubmission[]);
       setFields((fieldsResult.data ?? []) as FormField[]);
     }
-    setLoading(false);
+    setLoading(no);
   };
 
   const listState = submissionLoadState({
@@ -143,34 +137,12 @@ export default function FormSubmissionsDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[min(40rem,calc(100dvh-2rem))] w-[min(56rem,calc(100vw-1.5rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[56rem]" data-testid="form-submissions-dialog">
-          <DialogHeader className="shrink-0 space-y-2 border-b px-4 py-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <DialogTitle className="pr-8">{t("forms.formSubmissions")}</DialogTitle>
-              <div className="flex flex-wrap gap-2 sm:justify-end">
-                <Button size="sm" onClick={() => setFillDialogOpen(true)}>
-                  {t("forms.fillForm")}</Button>
-                {submissions.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={exportToCSV}
-                    data-testid="form-submissions-export"
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    {t("forms.exportCsv")}
-                  </Button>
-                )}
-              </div>
-            </div>
-            <DialogDescription>
-              {t("forms.viewAndManageAllFormSubmissionsExportDataOrFillOutTheFormDirectly")}{" "}
-              {t("forms.submissionsFeedWork")}{" "}
-              <Link to="/app/analytics" className="underline">
-                {t("common.analytics")}
-              </Link>
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="flex max-h-[min(40rem,calc(100dvh-2rem))] w-[min(56rem,calc(100vw-1.5rem))] flex-col gap-0 overflow-hidden border border-border bg-background p-0 shadow-lg sm:max-w-[56rem]" data-testid="form-submissions-dialog">
+          <FormSubmissionsDialogHeader
+            submissionCount={submissions.length}
+            onFill={() => setFillDialogOpen(yes)}
+            onExport={exportToCSV}
+          />
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {listState === "loading" ? (
@@ -180,7 +152,7 @@ export default function FormSubmissionsDialog({
               {t("forms.unableToLoadSubmissions")}
             </p>
           ) : listState === "empty" ? (
-            <FormSubmissionsEmpty onFill={() => setFillDialogOpen(true)} />
+            <FormSubmissionsEmpty onFill={() => setFillDialogOpen(yes)} />
           ) : (
             <div className="space-y-4" data-testid="form-submissions-list">
               <div className="flex justify-between items-center">

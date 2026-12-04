@@ -19,6 +19,7 @@ import {
   getStatusColor,
 } from "@/features/forms/components/form-utils";
 import { formatSubmissionTimestamp } from "@/features/forms/utils/submissionTimestamp";
+import { yes, no } from "@/lib/flag";
 
 interface FormsMobileListProps {
   forms: FormWithMeta[];
@@ -54,10 +55,13 @@ export function FormsMobileList({
   return (
     <ul className="divide-y divide-border" data-testid="forms-mobile-list">
       {forms.map((form) => {
-        const allowFill = Boolean(onFill && (canFill ? canFill(form) : true));
+        const allowFill = Boolean(onFill && (canFill ? canFill(form) : yes));
         const allowSubmissions = Boolean(
-          onViewSubmissions && (canViewSubmissions ? canViewSubmissions(form) : true),
+          onViewSubmissions && (canViewSubmissions ? canViewSubmissions(form) : yes),
         );
+        const showFillPrimary =
+          form.status === "published" && allowFill && Boolean(onFill);
+        const showEditPrimary = form.status === "draft" && canEdit;
         const lastSubmission = formatSubmissionTimestamp(
           form.latest_submission_at,
           i18n.resolvedLanguage || i18n.language,
@@ -95,14 +99,25 @@ export function FormsMobileList({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {allowFill && onFill ? (
+              {showFillPrimary ? (
                 <Button
                   size="sm"
                   className="min-h-9"
                   data-testid={`form-fill-${form.id}`}
-                  onClick={() => onFill(form.id)}
+                  onClick={() => onFill!(form.id)}
                 >
                   {t("forms.fillForm")}
+                </Button>
+              ) : null}
+              {showEditPrimary ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-9"
+                  data-testid={`form-edit-${form.id}`}
+                  onClick={() => onEdit(form.id)}
+                >
+                  {t("forms.editForm")}
                 </Button>
               ) : null}
               <DropdownMenu>
@@ -126,7 +141,7 @@ export function FormsMobileList({
                       {t("forms.viewSubmissions")}
                     </DropdownMenuItem>
                   ) : null}
-                  {canEdit ? (
+                  {canEdit && !showEditPrimary ? (
                     <DropdownMenuItem
                       data-testid={`form-edit-${form.id}`}
                       onClick={() => onEdit(form.id)}

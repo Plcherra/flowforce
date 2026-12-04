@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -16,16 +16,8 @@ import { FormSubmissionData } from "@/types/api";
 import { orderFormFields } from "@/features/forms/components/utils/orderFormFields";
 import { exportFormResponseToPdf } from "@/utils/formExport";
 import { readFormSourceLocale } from "@/features/forms/formContentFields";
-import {
-  displayAnswer,
-  presentFormField,
-  readBuilderOptionLabels,
-} from "@/features/forms/formFieldContent";
 import { useFormFieldTranslations } from "@/features/forms/hooks/useFormFieldTranslations";
-import { groupFieldsByCategory } from "../utils/formFieldHelpers";
 import { canSubmitForm } from "@/features/forms/utils/formLifecycle";
-import { formulaAnswerMap } from "@/features/forms/utils/formulaValue";
-import { buildReviewSections } from "../utils/reviewSections";
 import { getDefaultValueForField } from "../utils/formValueFormatters";
 import { WizardTopBar } from "./wizard";
 import { FormFillList } from "./FormFillList";
@@ -36,7 +28,10 @@ import { scrollToFirstFormError } from "../utils/formFillScrollToError";
 import { runFormFillPostSubmit } from "../utils/formFillPostSubmit";
 import { taskCreateLevel } from "@/features/tasks/utils/taskCreateLevel";
 import { taskCreateKeysAreSet } from "@/features/tasks/utils/taskCreateAccess";
-import type { ValidationRules } from "../types/formFill";
+import { useFormFillConditionalVisibility } from "@/features/forms/hooks/useFormFillConditionalVisibility";
+import { useFormFillReviewExport } from "@/features/forms/hooks/useFormFillReviewExport";
+import { yes, no } from "@/lib/flag";
+
 interface FormFillDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -74,7 +69,6 @@ export default function FormFillDialog({
     fields,
     isLoading,
     isError,
-    error,
     refetch,
   } = useFormDefinition({
     formId: resolvedFormId ?? undefined,
@@ -93,12 +87,11 @@ export default function FormFillDialog({
     defaultValues: {},
     mode: "onSubmit",
   });
-  const [visibleFields, setVisibleFields] = useState<Set<string>>(new Set());
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [hasInitialized, setHasInitialized] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(no);
+  const [hasInitialized, setHasInitialized] = useState(no);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [handoverNote, setHandoverNote] = useState("");
-  const [makeHandoverTask, setMakeHandoverTask] = useState(false);
+  const [makeHandoverTask, setMakeHandoverTask] = useState(no);
   const [flaggedFieldIds, setFlaggedFieldIds] = useState<string[]>([]);
 
   const orderedFields = useMemo(() => orderFormFields(fields), [fields]);
@@ -107,6 +100,7 @@ export default function FormFillDialog({
     readFormSourceLocale(hydratedForm?.settings),
   );
   const formValues = form.watch();
+  const visibleFields = useFormFillConditionalVisibility(orderedFields, formValues);
 
   const statusLabel = useMemo(() => {
     if (isLoading) return t("forms.loadingFormFields");
@@ -118,11 +112,10 @@ export default function FormFillDialog({
   useEffect(() => {
     if (!open) {
       form.reset({});
-      setVisibleFields(new Set());
-      setHasInitialized(false);
+      setHasInitialized(no);
       setSubmissionId(null);
       setHandoverNote("");
-      setMakeHandoverTask(false);
+      setMakeHandoverTask(no);
       setFlaggedFieldIds([]);
     }
   }, [open, form]);
@@ -134,102 +127,20 @@ export default function FormFillDialog({
         defaultValues[field.id] = getDefaultValueForField(field);
       });
       form.reset(defaultValues);
-      setHasInitialized(true);
+      setHasInitialized(yes);
     }
   }, [orderedFields, hasInitialized, form]);
 
-  const updateVisibleFields = useCallback(() => {
-    const visible = new Set<string>();
-
-    orderedFields.forEach((field) => {
-      const fieldConfig = (field.validation_rules as ValidationRules) ?? null;
-      const conditionalLogic = fieldConfig?.conditional_logic;
-
-      if (!conditionalLogic?.enabled) {
-        visible.add(field.id);
-        return;
-      }
-
-      const { fieldid, condition_type, condition_values } = conditionalLogic;
-      if (!fieldid || !condition_type) {
-        visible.add(field.id);
-        return;
-      }
-
-      const referencedField = orderedFields.find(
-        (candidate) => candidate.id === fieldid,
-      );
-      if (!referencedField) {
-        visible.add(field.id);
-        return;
-      }
-
-      const referencedValue = formValues[referencedField.id];
-      const normalizedValues = Array.isArray(condition_values)
-        ? condition_values.map((value) => String(value))
-        : [];
-      const referencedValueAsString =
-        referencedValue == null ? "" : String(referencedValue);
-      let shouldShow = false;
-
-      switch (condition_type) {
-        case "equals":
-          shouldShow = normalizedValues.includes(referencedValueAsString);
-          break;
-        case "not_equals":
-          shouldShow = !normalizedValues.includes(referencedValueAsString);
-          break;
-        case "contains":
-          shouldShow = normalizedValues.some((value) =>
-            referencedValueAsString.includes(value),
-          );
-          break;
-        case "not_contains":
-          shouldShow = !normalizedValues.some((value) =>
-            referencedValueAsString.includes(value),
-          );
-          break;
-        case "any_of":
-          if (Array.isArray(referencedValue)) {
-            shouldShow = referencedValue.some((value) =>
-              normalizedValues.includes(String(value)),
-            );
-          } else {
-            shouldShow = normalizedValues.includes(referencedValueAsString);
-          }
-          break;
-        case "none_of":
-          if (Array.isArray(referencedValue)) {
-            shouldShow = !referencedValue.some((value) =>
-              normalizedValues.includes(String(value)),
-            );
-          } else {
-            shouldShow = !normalizedValues.includes(referencedValueAsString);
-          }
-          break;
-        default:
-          shouldShow = true;
-      }
-
-      if (shouldShow) {
-        visible.add(field.id);
-      }
-    });
-
-    setVisibleFields((current) => {
-      if (
-        current.size === visible.size &&
-        [...visible].every((id) => current.has(id))
-      ) {
-        return current;
-      }
-      return visible;
-    });
-  }, [orderedFields, formValues]);
-
-  useEffect(() => {
-    updateVisibleFields();
-  }, [updateVisibleFields]);
+  const { formulaData, reviewSections, metaCardProps } = useFormFillReviewExport({
+    orderedFields,
+    fieldTranslations,
+    formValues,
+    visibleFields,
+    user,
+    contentTitle: content.title,
+    submissionId,
+    t,
+  });
 
   const handleSubmit = form.handleSubmit(async (values) => {
     if (!canSubmitForm(orderedFields.length)) {
@@ -247,12 +158,12 @@ export default function FormFillDialog({
       });
       return;
     }
-    setIsSubmitting(true);
+    setIsSubmitting(yes);
     try {
       const flaggedAnswers: FormSubmissionData = { ...values };
       if (shiftFillExtras) {
         for (const fieldId of flaggedFieldIds) {
-          flaggedAnswers[fieldId] = { value: values[fieldId], flagged: true };
+          flaggedAnswers[fieldId] = { value: values[fieldId], flagged: yes };
         }
       }
       const { data, error: submitError, offline } = await submitForm(
@@ -267,7 +178,7 @@ export default function FormFillDialog({
           id: field.id,
           field_type: field.field_type,
         })),
-        { quiet: true },
+        { quiet: yes },
       );
       if (submitError) {
         toast({
@@ -312,7 +223,7 @@ export default function FormFillDialog({
       );
       onSubmitted?.();
       if (!offline) {
-        onOpenChange(false);
+        onOpenChange(no);
       }
     } catch (err) {
       toast({
@@ -322,7 +233,7 @@ export default function FormFillDialog({
       });
       logger.error("Form submission error", { error: err, tags: ["error"] });
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(no);
     }
   }, (errors) => {
     toast({
@@ -332,71 +243,6 @@ export default function FormFillDialog({
     });
     scrollToFirstFormError(errors);
   });
-
-  const reviewFields = useMemo(
-    () =>
-      orderedFields.map((field) =>
-        presentFormField(field, fieldTranslations.get(field.id) ?? null),
-      ),
-    [fieldTranslations, orderedFields],
-  );
-  const reviewBuckets = useMemo(
-    () => groupFieldsByCategory(reviewFields),
-    [reviewFields],
-  );
-  const reviewValues = useMemo(() => {
-    const next = { ...formValues };
-    for (const field of orderedFields) {
-      if (!field.id) continue;
-      const translation = fieldTranslations.get(field.id);
-      if (!translation) continue;
-      next[field.id] = displayAnswer(
-        next[field.id],
-        readBuilderOptionLabels(field.options),
-        translation.optionLabels,
-      );
-    }
-    return next;
-  }, [fieldTranslations, formValues, orderedFields]);
-  const formulaSignature = JSON.stringify(
-    formulaAnswerMap(orderedFields, formValues),
-  );
-  const formulaCache = useRef({
-    signature: "",
-    data: {} as Record<string, unknown>,
-  });
-  if (formulaCache.current.signature !== formulaSignature) {
-    formulaCache.current = {
-      signature: formulaSignature,
-      data: formulaAnswerMap(orderedFields, formValues),
-    };
-  }
-  const formulaData = formulaCache.current.data;
-  const reviewSections = useMemo(
-    () =>
-      buildReviewSections(reviewBuckets, reviewValues, visibleFields).map(
-        (section) => ({ ...section, title: t(section.title) }),
-      ),
-    [reviewBuckets, reviewValues, t, visibleFields],
-  );
-
-  const metaCardProps = useMemo(() => {
-    const initials = user?.email
-      ? user.email.split("@")[0].slice(0, 2).toUpperCase()
-      : (user?.id?.slice(0, 2) ?? "—");
-    const userName = user?.user_metadata?.full_name ?? user?.email ?? "—";
-    const localTime = new Date().toLocaleString();
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return {
-      title: content.title || t("forms.formResponse"),
-      userInitials: initials,
-      userName,
-      timestamp: localTime,
-      timezone: timeZone,
-      entryId: submissionId ? `#${submissionId.slice(0, 6)}` : t("forms.draftEntry"),
-      statusLabel: submissionId ? t("forms.statusCompleted") : t("forms.statusDraft"),
-    };
-  }, [content.title, submissionId, t, user]);
 
   const handleExport = () => {
     void exportFormResponseToPdf({
@@ -413,6 +259,7 @@ export default function FormFillDialog({
     }
     onOpenChange(nextOpen);
   };
+
   const visibleOrderedFields = orderedFields.filter((field) => visibleFields.has(field.id));
   const canSend = !isLoading && canSubmitForm(orderedFields.length);
 
@@ -486,7 +333,7 @@ export default function FormFillDialog({
             control={content.control}
             onToggleOriginal={content.toggle}
             statusLabel={statusLabel}
-            onClose={() => handleDialogChange(false)}
+            onClose={() => handleDialogChange(no)}
           />
 
           <div className="flex min-h-0 flex-1 overflow-hidden">

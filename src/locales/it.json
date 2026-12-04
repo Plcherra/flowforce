@@ -3771,7 +3771,7 @@
     "loadingForms": "Caricamento moduli",
     "preparingForms": "Preparazione dei moduli…",
     "fillFormTitle": "Compila modulo",
-    "fillFormHelp": "Compila tutti i campi dell'elenco e invialo al locale.",
+    "fillFormHelp": "Compila i campi qui sotto e invia.",
     "previewCloserLabel": "Chi ha chiuso il bancone?",
     "previewCloserPlaceholder": "Nome del turno di chiusura",
     "previewMachineLabel": "La macchina dell'espresso è pulita?",
@@ -4015,7 +4015,6 @@
     "fieldNameReference": "Usa {{example}} per riprendere i valori di altri campi del modulo.",
     "fieldNumber": "Campo {{index}}",
     "fieldType": "Tipo di campo",
-    "fieldsReady": "{{count}} campi pronti",
     "fileUpload": "Caricamento file",
     "fileUploaded": "File caricato",
     "fillForm": "Compila il modulo",
@@ -4334,7 +4333,7 @@
     "publishFormConfirmBody": "{{title}} sarà disponibile per il team. Potrai modificarlo in seguito.",
     "readinessRequiredFields": "Campi obbligatori",
     "readinessDetails": "Dettagli",
-    "submissionTimeUnavailable": "Data non disponibile",
+    "submissionTimeUnavailable": "Data sconosciuta",
     "moreFormActions": "Altre azioni modulo",
     "lastSubmissionShort": "Ultimo: {{date}}",
     "lastEditedShort": "Modificato {{date}}",
@@ -4347,7 +4346,10 @@
     "selectStore": "Scegli un negozio",
     "previewUploadHint": "Il team può allegare un file durante la compilazione.",
     "previewLocationButton": "Usa posizione attuale",
-    "questionPickerQuick": "Aggiunta rapida"
+    "questionPickerQuick": "Aggiunta rapida",
+    "fieldsReady_one": "{{count}} campo pronto",
+    "fieldsReady_other": "{{count}} campi pronti",
+    "fieldsReady": "{{count}} campi pronti"
   },
   "updates": {
     "1Week": "1 settimana",

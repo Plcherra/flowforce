@@ -3771,7 +3771,7 @@
     "loadingForms": "Loading forms",
     "preparingForms": "Preparing your forms…",
     "fillFormTitle": "Fill form",
-    "fillFormHelp": "Fill in every field on this list, then send it to the shop.",
+    "fillFormHelp": "Fill in the fields below and submit.",
     "previewCloserLabel": "Who closed the bar?",
     "previewCloserPlaceholder": "Name on the closing shift",
     "previewMachineLabel": "Espresso machine wiped down?",
@@ -4015,7 +4015,6 @@
     "fieldNameReference": "Use {{example}} to reference values from other form fields.",
     "fieldNumber": "Field {{index}}",
     "fieldType": "Field type",
-    "fieldsReady": "{{count}} fields ready",
     "fileUpload": "File Upload",
     "fileUploaded": "File uploaded",
     "fillForm": "Fill Form",
@@ -4334,7 +4333,7 @@
     "publishFormConfirmBody": "{{title}} will be available for staff to fill. You can still edit it later.",
     "readinessRequiredFields": "Required fields",
     "readinessDetails": "Details",
-    "submissionTimeUnavailable": "Date unavailable",
+    "submissionTimeUnavailable": "Date unknown",
     "moreFormActions": "More form actions",
     "lastSubmissionShort": "Last: {{date}}",
     "lastEditedShort": "Edited {{date}}",
@@ -4347,7 +4346,10 @@
     "selectStore": "Choose a store",
     "previewUploadHint": "Staff can attach a file when filling the form.",
     "previewLocationButton": "Use current location",
-    "questionPickerQuick": "Quick add"
+    "questionPickerQuick": "Quick add",
+    "fieldsReady_one": "{{count}} field ready",
+    "fieldsReady_other": "{{count}} fields ready",
+    "fieldsReady": "{{count}} fields ready"
   },
   "updates": {
     "1Week": "1 week",
