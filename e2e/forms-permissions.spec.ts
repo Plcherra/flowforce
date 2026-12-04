@@ -93,7 +93,9 @@ test("forms page gates create, fill, submissions, and manage delete", async ({ p
   await page.reload();
   await search(page, "E2E open form");
   list = formsListDesktop(page);
-  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toHaveCount(0);
+  const blockedFill = list.getByTestId(`form-fill-${OPEN_FORM_ID}`);
+  await expect(blockedFill).toBeVisible();
+  await expect(blockedFill).toBeDisabled();
   await page.screenshot({ path: "/opt/cursor/artifacts/forms-no-submit.png" });
 
   await allowKeys(page, [SUBMIT_KEY]);
@@ -101,9 +103,9 @@ test("forms page gates create, fill, submissions, and manage delete", async ({ p
   await page.reload();
   await search(page, "E2E open form");
   list = formsListDesktop(page);
-  await expect(list.getByTestId(`form-fill-${OPEN_FORM_ID}`)).toBeVisible({
-    timeout: 20_000,
-  });
+  const refill = list.getByTestId(`form-fill-${OPEN_FORM_ID}`);
+  await expect(refill).toBeVisible({ timeout: 20_000 });
+  await expect(refill).toBeEnabled();
   await expect(list.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toHaveCount(0);
   await page.screenshot({ path: "/opt/cursor/artifacts/forms-no-submissions-read.png" });
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { emptyTaskAudience } from "@/features/tasks/utils/taskAudience";
 import {
   canFillForm,
+  formFillBlockReason,
   canSeeFormSubmissions,
   defaultFormDistribution,
   distributionProblem,
@@ -248,4 +249,24 @@ export function runFormDistributionTests() {
     canFillForm(shiftList, viewer({ scheduledRoleIds: ["role-lead"] }), new Date(2026, 10, 7, 6, 30, 0)),
     false,
   );
+
+  const closedWindow = {
+    status: "published",
+    created_by: "manager",
+    settings: withFormDistribution(null, distribution({
+      timeMode: "shift_day",
+      showAt: "06:00",
+      dueTime: "08:00",
+      completeBy: "09:00",
+    })),
+  };
+  assert.equal(
+    formFillBlockReason(
+      closedWindow,
+      viewer({ userId: "ada", canSubmit: !!1 }), // pragma: allowlist secret
+      new Date(2026, 10, 7, 5, 0, 0),
+    ),
+    "window",
+  );
 }
+

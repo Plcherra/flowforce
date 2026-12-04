@@ -19,10 +19,8 @@ import {
   formatLocaleDate,
   getStatusColor,
 } from "@/features/forms/components/form-utils";
-import {
-  formFillBlockReason,
-  type FormFillBlockReason,
-} from "@/features/forms/utils/formDistribution";
+import { formFillBlockReason } from "@/features/forms/utils/formDistribution";
+import { formFillBlockMessage } from "@/features/forms/utils/formFillBlockMessage";
 import { formatSubmissionTimestamp } from "@/features/forms/utils/submissionTimestamp";
 import { useFormViewer } from "@/features/forms/hooks/useFormViewer";
 
@@ -39,22 +37,6 @@ interface FormsMobileListProps {
   onArchive?: (formId: string) => void;
   onRestore?: (formId: string) => void;
   onViewSubmissions?: (formId: string) => void;
-}
-
-function fillBlockMessage(
-  t: (key: string) => string,
-  reason: FormFillBlockReason,
-): string {
-  switch (reason) {
-    case "permission":
-      return t("forms.fillBlockedPermission");
-    case "window":
-      return t("forms.fillBlockedWindow");
-    case "audience":
-      return t("forms.fillBlockedAudience");
-    default:
-      return t("forms.fillBlockedAudience");
-  }
 }
 
 export function FormsMobileList({
@@ -88,7 +70,7 @@ export function FormsMobileList({
         const fillEnabled = allowFill && showFillRow;
         const fillHint =
           showFillRow && !fillEnabled && fillBlock
-            ? fillBlockMessage(t, fillBlock)
+            ? formFillBlockMessage(t, fillBlock)
             : undefined;
         const lastSubmission = formatSubmissionTimestamp(
           form.latest_submission_at,

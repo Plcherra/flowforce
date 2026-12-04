@@ -2,9 +2,8 @@
 import { expect, test, devices, type Page } from "@playwright/test";
 import { formsListDesktop, formsListMobile } from "./helpers/formsListSurface";
 import {
-  deleteE2eFormsByPrefixViaApi,
   deleteFormByTitleThroughUi,
-  deleteOneCafeStarterFormViaApi,
+  teardownE2eForms,
 } from "./helpers/formsCleanup";
 import { missingE2eEnv, playwrightBaseURL } from "./required-env";
 
@@ -12,6 +11,20 @@ test.beforeAll(() => {
   const missing = missingE2eEnv(playwrightBaseURL());
   if (missing.length > 0) {
     throw new Error(`Missing env: ${missing.join(", ")}`);
+  }
+});
+
+test.afterAll(async ({ browser }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  const page = await context.newPage();
+  try {
+    await signIn(page);
+    await teardownE2eForms(page);
+  } finally {
+    await context.close();
   }
 });
 
@@ -52,8 +65,10 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   const d = await desktop.newPage();
   const p = await phone.newPage();
   for (const page of [d, p]) await signIn(page);
-  await deleteE2eFormsByPrefixViaApi(d);
+  await teardownE2eForms(d);
   await d.reload();
+
+  try {
 
   const polishDraftTitle = `Draft publish polish-list-${Date.now()}`;
   await d.goto("/app/forms");
@@ -68,6 +83,8 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await d.getByRole("button", { name: /save changes/i }).click();
   await expect(d.getByRole("status")).toContainText(/saved/i, { timeout: 30_000 });
   await d.keyboard.press("Escape");
+  await d.goto("/app/forms");
+  await expect(d.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
 
   const polishPublishedTitle = `Screenshot audit polish-fill-${Date.now()}`;
   await d.getByTestId("forms-new-button").click();
@@ -77,12 +94,15 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await d.getByTestId("form-builder-next").click();
   await d.getByTestId("form-add-question").click();
   await d.getByTestId("form-question-type-text").click();
+  await d.getByTestId("form-question-list").locator("input").first().fill("Audit note");
   await d.getByTestId("form-builder-next").click();
   await d.getByTestId("form-builder-next").click();
   await d.getByTestId("form-builder-publish").click();
   await expect(d.getByRole("status")).toContainText(/published/i, { timeout: 30_000 });
 
   await d.goto("/app/forms");
+  await d.getByRole("tab", { name: /all forms/i }).click();
+  await expect(d.getByRole("heading", { name: /archived forms/i })).toHaveCount(0);
   await expect(formsListDesktop(d).getByText(polishDraftTitle)).toBeVisible({
     timeout: 30_000,
   });
@@ -102,14 +122,11 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
   await expect(mobileList.getByText(polishPublishedTitle)).toBeVisible({ timeout: 30_000 });
   await expect(p.getByTestId("cafe-starter-button")).toBeVisible();
   await expect(p.getByTestId("forms-new-button")).toBeVisible();
-  await expect(p.getByTestId(/^form-fill-/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(mobileList.getByTestId(/^form-fill-/).first()).toBeVisible({ timeout: 30_000 });
   await p.screenshot({
     path: "/opt/cursor/artifacts/forms-polish-phone-390-list.png",
     fullPage: !!1,
   });
-
-  await deleteOneCafeStarterFormViaApi(d);
-  await d.reload();
 
   await captureReadinessAndCafeStarter(
     d,
@@ -247,10 +264,12 @@ test("capture forms audit screenshots desktop and phone", async ({ browser }) =>
 
   await deleteFormByTitleThroughUi(d, shotTitle);
   await deleteFormByTitleThroughUi(d, draftTitle);
-  await deleteE2eFormsByPrefixViaApi(d);
-
-  await desktop.close();
-  await phone.close();
+  await teardownE2eForms(d);
+  } finally {
+    await teardownE2eForms(d).catch(() => undefined);
+    await desktop.close();
+    await phone.close();
+  }
 });
 
 async function capture(

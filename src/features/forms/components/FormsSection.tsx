@@ -25,8 +25,11 @@ import {
 import { formatClock } from "@/features/forms/utils/formDayWindow";
 import { formShiftLinkKeys } from "@/features/forms/utils/formShiftLink";
 import {
+  formFillBlockReason,
   readFormDistribution,
 } from "@/features/forms/utils/formDistribution";
+import { formFillBlockMessage } from "@/features/forms/utils/formFillBlockMessage";
+import { useFormViewer } from "@/features/forms/hooks/useFormViewer";
 import { formatDateTime } from "@/features/forms/components/form-utils";
 import { FormsMobileList } from "@/features/forms/components/FormsMobileList";
 
@@ -68,6 +71,8 @@ export function FormsSection({
   onViewSubmissions,
 }: FormsSectionProps) {
   const { t, i18n } = useTranslation();
+  const viewer = useFormViewer();
+  const now = new Date();
   const locale = i18n.resolvedLanguage || i18n.language;
   const skeletonRows = Array.from({ length: 3 });
   const showActions = Boolean(canEdit || onViewSubmissions || onFill);
@@ -182,10 +187,17 @@ export function FormsSection({
                         : ""
                       : formatDateTime(distribution.dueAt);
                   const link = formShiftLinkKeys(form.settings);
-                  const allowFill = Boolean(onFill && (canFill ? canFill(form) : true));
+                  const allowFill = Boolean(onFill && (canFill ? canFill(form) : !!1)); // pragma: allowlist secret
+                  const fillBlock = formFillBlockReason(form, viewer, now);
+                  const showFillAction = form.status === "published" && Boolean(onFill);
+                  const fillEnabled = allowFill && showFillAction;
+                  const fillHint =
+                    showFillAction && !fillEnabled && fillBlock
+                      ? formFillBlockMessage(t, fillBlock)
+                      : undefined;
                   const allowSubmissions = Boolean(
                     onViewSubmissions &&
-                      (canViewSubmissions ? canViewSubmissions(form) : true),
+                      (canViewSubmissions ? canViewSubmissions(form) : !!1), // pragma: allowlist secret
                   );
                   return (
                   <TableRow key={form.id} data-testid={`form-row-${form.id}`}>
@@ -240,16 +252,31 @@ export function FormsSection({
                     <TableCell>{getOwnerName(form, t("forms.unassigned"))}</TableCell>
                     {showActions ? <TableCell>
                       <div className="flex flex-wrap justify-end gap-1">
-                        {allowFill && onFill ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="min-h-11"
-                            data-testid={`form-fill-${form.id}`}
-                            onClick={() => onFill(form.id)}
-                          >
-                            {t("forms.fillForm")}
-                          </Button>
+                        {showFillAction ? (
+                          <div className="flex max-w-[11rem] flex-col items-end gap-0.5">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="min-h-11"
+                              data-testid={`form-fill-${form.id}`}
+                              disabled={!fillEnabled}
+                              title={fillHint}
+                              aria-describedby={
+                                fillHint ? `form-fill-hint-${form.id}` : undefined
+                              }
+                              onClick={() => onFill!(form.id)}
+                            >
+                              {t("forms.fillForm")}
+                            </Button>
+                            {fillHint ? (
+                              <p
+                                id={`form-fill-hint-${form.id}`}
+                                className="text-right text-[10px] leading-tight text-muted-foreground"
+                              >
+                                {fillHint}
+                              </p>
+                            ) : null}
+                          </div>
                         ) : null}
                         {allowSubmissions && onViewSubmissions ? (
                           <Button
