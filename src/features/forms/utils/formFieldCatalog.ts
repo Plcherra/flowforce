@@ -10,7 +10,7 @@ export type FormFieldCatalogItem = {
 export const formFieldCatalog: FormFieldCatalogItem[] = [
   { value: "text", labelKey: "forms.text", descriptionKey: "forms.fieldTextHelp", categoryKey: "forms.categoryBasic" },
   { value: "textarea", labelKey: "forms.fieldParagraph", descriptionKey: "forms.fieldParagraphHelp", categoryKey: "forms.categoryBasic" },
-  { value: "number", labelKey: "forms.fieldNumber", descriptionKey: "forms.fieldNumberHelp", categoryKey: "forms.categoryBasic" },
+  { value: "number", labelKey: "forms.questionNumber", descriptionKey: "forms.fieldNumberHelp", categoryKey: "forms.categoryBasic" },
   { value: "email", labelKey: "forms.fieldEmail", descriptionKey: "forms.fieldEmailHelp", categoryKey: "forms.categoryBasic" },
   { value: "phone", labelKey: "forms.fieldPhone", descriptionKey: "forms.fieldPhoneHelp", categoryKey: "forms.categoryBasic" },
   { value: "date", labelKey: "forms.fieldDate", descriptionKey: "forms.fieldDateHelp", categoryKey: "forms.categoryBasic" },

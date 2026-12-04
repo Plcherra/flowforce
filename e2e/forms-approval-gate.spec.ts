@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { formsListDesktop } from "./helpers/formsListSurface";
 import { fulfillGetWithJson } from "./routeJson";
 import { missingE2eEnv } from "./required-env";
 
@@ -51,12 +52,13 @@ test("approveFormSubmissions alone opens submissions without read or manage", as
   await signIn(page);
   await page.goto("/app/forms");
   await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 30_000 });
+  const list = formsListDesktop(page);
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
+  await expect(list.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toBeVisible();
-  await page.getByTestId(`form-submissions-${OPEN_FORM_ID}`).click();
+  await expect(list.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toBeVisible();
+  await list.getByTestId(`form-submissions-${OPEN_FORM_ID}`).click();
   await expect(page.getByTestId("form-submissions-dialog")).toBeVisible({
     timeout: 30_000,
   });
@@ -83,11 +85,12 @@ test("deny override on submissions read hides team submissions even with approve
   );
   await page.goto("/app/forms");
   await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 30_000 });
+  const list = formsListDesktop(page);
   await search(page, "E2E open form");
-  await expect(page.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
+  await expect(list.getByTestId(`form-row-${OPEN_FORM_ID}`)).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toHaveCount(0);
+  await expect(list.getByTestId(`form-submissions-${OPEN_FORM_ID}`)).toHaveCount(0);
   await page.screenshot({
     path: "/opt/cursor/artifacts/forms-approval-gate-deny-override.png",
   });

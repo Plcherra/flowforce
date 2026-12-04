@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { formsListDesktop } from "./helpers/formsListSurface";
 import { missingE2eEnv } from "./required-env";
 
 const OPEN_FORM_ID = "22222222-2222-4222-8222-222222222222";
@@ -52,7 +53,7 @@ test("required fill field blocks submit until filled; submission write stays stu
   await page.goto("/app/forms");
   await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 30_000 });
   await page.locator("#forms-search").fill("E2E open form");
-  await page.getByTestId(`form-fill-${OPEN_FORM_ID}`).click();
+  await formsListDesktop(page).getByTestId(`form-fill-${OPEN_FORM_ID}`).click();
 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible({ timeout: 45_000 });

@@ -11,7 +11,6 @@ import { FlagIssueControls } from "./FlagIssueControls";
 import { HandoverNotesField } from "./HandoverNotesField";
 
 export function FormFillList({
-  title,
   description,
   fields,
   form,
@@ -25,8 +24,8 @@ export function FormFillList({
   onMakeHandoverTask,
   canMakeHandoverTask,
   onExport,
+  showShiftExtras,
 }: {
-  title: string;
   description?: string | null;
   fields: FormFieldDataLocal[];
   form: UseFormReturn<FormSubmissionData>;
@@ -40,16 +39,20 @@ export function FormFillList({
   onMakeHandoverTask: (value: boolean) => void;
   canMakeHandoverTask: boolean;
   onExport: () => void;
+  showShiftExtras: boolean;
 }) {
   const { t } = useTranslation();
+  const hasRequired = fields.some((field) => Boolean(field.is_required));
   return (
-    <div className="space-y-6" data-testid="form-fill-list">
-      <div>
-        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-        {description ? (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
+    <div className="mx-auto w-full max-w-lg space-y-6" data-testid="form-fill-list">
+      {description ? (
+        <p className="text-sm text-muted-foreground">{description}</p>
+      ) : null}
+      {hasRequired ? (
+        <p className="text-sm text-muted-foreground" role="status" id="form-fill-required-hint">
+          {t("forms.requiredFieldsMarked")}
+        </p>
+      ) : null}
       {fields.map((field) => (
         <FormFieldRenderer
           key={field.id}
@@ -59,14 +62,18 @@ export function FormFillList({
           translation={translations.get(field.id) ?? null}
         />
       ))}
-      <FlagIssueControls fields={fields} flaggedIds={flaggedIds} onToggle={onToggleFlag} />
-      <HandoverNotesField
-        note={handoverNote}
-        onNoteChange={onHandoverNote}
-        makeTask={makeHandoverTask}
-        onMakeTaskChange={onMakeHandoverTask}
-        canMakeTask={canMakeHandoverTask}
-      />
+      {showShiftExtras ? (
+        <>
+          <FlagIssueControls fields={fields} flaggedIds={flaggedIds} onToggle={onToggleFlag} />
+          <HandoverNotesField
+            note={handoverNote}
+            onNoteChange={onHandoverNote}
+            makeTask={makeHandoverTask}
+            onMakeTaskChange={onMakeHandoverTask}
+            canMakeTask={canMakeHandoverTask}
+          />
+        </>
+      ) : null}
       <Button type="button" variant="outline" onClick={onExport}>
         {t("forms.downloadPdf")}
       </Button>

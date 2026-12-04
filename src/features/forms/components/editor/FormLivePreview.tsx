@@ -236,20 +236,59 @@ export function FormLivePreview({ compact = false }: { compact?: boolean }) {
                         </div>
                       );
                     }
-                    case "signature":
-                    case "scanner":
-                    case "file_upload":
-                    case "image_upload":
-                    case "location":
                     case "rating":
                       return (
-                        <div key={field.id} className="space-y-1">
+                        <div key={field.id} className="space-y-2">
                           <Label className="text-sm font-medium text-foreground">
                             {field.label}
                           </Label>
+                          <div className="flex gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Button
+                                key={star}
+                                type="button"
+                                size="sm"
+                                variant={(value as number) >= star ? "default" : "outline"}
+                                onClick={() => handleValueChange(field.id, star)}
+                              >
+                                {star}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    case "signature":
+                      return (
+                        <div key={field.id} className="space-y-2">
+                          <Label className="text-sm font-medium text-foreground">
+                            {field.label}
+                          </Label>
+                          <div className="h-24 rounded-md border border-dashed border-muted-foreground/40 bg-muted/20" />
+                        </div>
+                      );
+                    case "scanner":
+                    case "file_upload":
+                    case "image_upload":
+                      return (
+                        <div key={field.id} className="space-y-2">
+                          <Label className="text-sm font-medium text-foreground">
+                            {field.label}
+                          </Label>
+                          <Input type="file" disabled className="min-h-11" />
                           <p className="text-xs text-muted-foreground">
-                            {t("forms.previewCapturedOnFill")}
+                            {t("forms.previewUploadHint")}
                           </p>
+                        </div>
+                      );
+                    case "location":
+                      return (
+                        <div key={field.id} className="space-y-2">
+                          <Label className="text-sm font-medium text-foreground">
+                            {field.label}
+                          </Label>
+                          <Button type="button" variant="outline" size="sm" disabled>
+                            {t("forms.previewLocationButton")}
+                          </Button>
                         </div>
                       );
                     default: {

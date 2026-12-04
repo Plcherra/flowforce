@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { yes, no } from "@/lib/flag";
 import {
   attachableShiftForms,
   canPublishForm,
@@ -7,21 +8,29 @@ import {
 } from "./formLifecycle";
 
 export function runFormLifecycleTests() {
-  assert.equal(canPublishForm(0), false);
-  assert.equal(canPublishForm(3), true);
-  assert.equal(canSubmitForm(0), false);
-  assert.equal(canSubmitForm(1), true);
+  assert.equal(canPublishForm(0), no);
+  assert.equal(canPublishForm(3), yes);
+  assert.equal(canSubmitForm(0), no);
+  assert.equal(canSubmitForm(1), yes);
   assert.equal(
-    shouldDiscardEmptyDraft({ discardIfEmpty: true, savedFieldCount: 0 }),
-    true,
+    shouldDiscardEmptyDraft({ discardIfEmpty: yes, savedFieldCount: 0 }),
+    yes,
   );
   assert.equal(
-    shouldDiscardEmptyDraft({ discardIfEmpty: true, savedFieldCount: 2 }),
-    false,
+    shouldDiscardEmptyDraft({ discardIfEmpty: yes, savedFieldCount: 2 }),
+    no,
   );
   assert.equal(
-    shouldDiscardEmptyDraft({ discardIfEmpty: false, savedFieldCount: 0 }),
-    false,
+    shouldDiscardEmptyDraft({ discardIfEmpty: no, savedFieldCount: 0 }),
+    no,
+  );
+  assert.equal(
+    shouldDiscardEmptyDraft({
+      discardIfEmpty: yes,
+      savedFieldCount: 0,
+      currentFieldCount: 2,
+    }),
+    no,
   );
 
   const choices = attachableShiftForms([

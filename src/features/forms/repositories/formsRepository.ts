@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // pragma: allowlist secret
 import type {
   Json,
   Tables,
@@ -16,6 +16,7 @@ import {
 import { scheduleFormContentTranslation } from "@/features/forms/scheduleFormContent";
 import { scheduleFormFieldTranslation } from "@/features/forms/scheduleFormField";
 import { parseFormFieldRows } from "@/features/forms/utils/formFieldRows";
+import { submissionTimestampForInsert } from "@/features/forms/utils/submissionTimestamp";
 import { attachSubmissionProfiles, submissionRowForParse } from "./submissionProfiles";
 
 const jsonSchema: z.ZodType<Json> = z.lazy(() =>
@@ -276,6 +277,21 @@ export async function insertFormRow(
   return created;
 }
 
+export async function readFormSettings(
+  companyId: string,
+  formId: string,
+): Promise<unknown | null> {
+  await ensureCompanyScope(companyId);
+  const { data, error } = await supabase // pragma: allowlist secret
+    .from("forms")
+    .select("settings")
+    .eq("id", formId)
+    .eq("company_id", companyId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.settings ?? null;
+}
+
 export async function updateFormRow(
   companyId: string,
   formId: string,
@@ -459,9 +475,12 @@ export async function insertFormSubmission(
   payload: TablesInsert<"form_submissions">,
 ): Promise<FormSubmissionRow> {
   await ensureCompanyScope(companyId);
+  const submittedAt = submissionTimestampForInsert(
+    typeof payload.submitted_at === "string" ? payload.submitted_at : null,
+  );
   const { data, error } = await supabase
     .from("form_submissions")
-    .insert({ ...payload, company_id: companyId })
+    .insert({ ...payload, company_id: companyId, submitted_at: submittedAt })
     .select("*")
     .single();
   if (error) {

@@ -28,6 +28,7 @@ import {
   readFormDistribution,
 } from "@/features/forms/utils/formDistribution";
 import { formatDateTime } from "@/features/forms/components/form-utils";
+import { FormsMobileList } from "@/features/forms/components/FormsMobileList";
 
 interface FormsSectionProps {
   title: string;
@@ -67,6 +68,7 @@ export function FormsSection({
   onViewSubmissions,
 }: FormsSectionProps) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language;
   const skeletonRows = Array.from({ length: 3 });
   const showActions = Boolean(canEdit || onViewSubmissions || onFill);
 
@@ -126,7 +128,27 @@ export function FormsSection({
             {emptyMessage ?? t("forms.noFormsToDisplay")}
           </div>
         ) : (
-          <div className={`relative ${formsTableScroller}`}>
+          <>
+            <div className="md:hidden" data-testid="forms-mobile-surface">
+              <FormsMobileList
+                forms={forms}
+                translations={translations}
+                canEdit={canEdit}
+                onFill={onFill}
+                canFill={canFill}
+                canViewSubmissions={canViewSubmissions}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onPublish={onPublish}
+                onArchive={onArchive}
+                onRestore={onRestore}
+                onViewSubmissions={onViewSubmissions}
+              />
+            </div>
+            <div
+              className={`relative hidden md:block ${formsTableScroller}`}
+              data-testid="forms-desktop-surface"
+            >
             {refreshing && (
               <div className="absolute right-4 top-3 z-10 flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -211,9 +233,9 @@ export function FormsSection({
                         )}
                       </Badge>
                     </TableCell>
-                    <TableCell>{formatDate(form.created_at)}</TableCell>
+                    <TableCell>{formatDate(form.created_at, locale)}</TableCell>
                     <TableCell>
-                      {formatDate(form.updated_at || form.created_at)}
+                      {formatDate(form.updated_at || form.created_at, locale)}
                     </TableCell>
                     <TableCell>{getOwnerName(form, t("forms.unassigned"))}</TableCell>
                     {showActions ? <TableCell>
@@ -299,7 +321,8 @@ export function FormsSection({
                 })}
               </TableBody>
             </Table>
-          </div>
+            </div>
+          </>
         )}
       </Card>
     </section>

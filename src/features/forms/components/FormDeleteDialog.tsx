@@ -13,21 +13,28 @@ import {
 export function FormDeleteDialog({
   open,
   pending,
+  submissionCount,
   onOpenChange,
   onConfirm,
 }: {
   open: boolean;
   pending: boolean;
+  submissionCount: number;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
+  const description =
+    submissionCount > 0
+      ? t("forms.deleteFormConfirmWithSubmissions", { count: submissionCount })
+      : t("forms.deleteFormConfirm");
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t("forms.deleteForm")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("forms.deleteFormConfirm")}</AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>

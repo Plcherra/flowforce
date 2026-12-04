@@ -35,6 +35,7 @@ export function FormAdvancedTools() {
 
   return (
     <div className="space-y-4 rounded-lg border bg-muted/30 p-3" data-testid="form-advanced-tools">
+      <p className="text-xs text-muted-foreground">{t("forms.ownerOnlyHelp")}</p>
       <label className="flex min-h-11 items-center justify-between gap-3">
         <span className="text-sm font-medium">{t("forms.ownerOnly")}</span>
         <Switch
