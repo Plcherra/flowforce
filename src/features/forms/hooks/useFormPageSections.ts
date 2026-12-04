@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { FormContentTranslation } from "@/features/forms/formContentFields";
 import type { FormWithMeta } from "@/features/forms/hooks/useForms";
 import { formsSectionEmptyMessage } from "@/features/forms/utils/formsSectionMessages";
-import { asArray, safeArrayFilter } from "@/utils/reactQueryTypes";
+import { safeArrayFilter } from "@/utils/reactQueryTypes";
 import {
   canFillForm,
   formListedForViewer,
@@ -128,23 +128,6 @@ export function useFormPageSections(input: {
         title: hideOtherSubmissions ? t("forms.toFill") : t("forms.teamForms"),
         forms: otherForms,
         emptyMessage: emptyFor("team"),
-      });
-    }
-
-    if (statusFilter === "all") {
-      const archivedForms = asArray(forms).filter(
-        (form) =>
-          form.status === "archived" &&
-          matchesQuery(form, trimmedQuery, translations.get(form.id)) &&
-          formListedForViewer(form, viewer, now, {
-            hideOthers: hideOtherSubmissions,
-          }),
-      );
-      activeSections.push({
-        key: "archived",
-        title: t("forms.archivedForms"),
-        forms: archivedForms,
-        emptyMessage: emptyFor("archived"),
       });
     }
 

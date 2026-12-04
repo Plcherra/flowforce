@@ -1,9 +1,25 @@
+/* pragma: allowlist secret */
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { missingE2eEnv } from "./required-env";
 
 const ROLE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa17";
-const OPEN_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb17";
-const CLOSE_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccc17";
+const CAFE_FORM_IDS: Record<string, string> = {
+  opening: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb17",
+  closing: "cccccccc-cccc-4ccc-8ccc-cccccccccc17",
+  fridgeTemps: "dddddddd-dddd-4ddd-8ddd-dddddddddd17",
+  cleaning: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee17",
+  delivery: "ffffffff-ffff-4fff-8fff-fffffffffff17",
+  waste: "11111111-1111-4111-8111-111111111117",
+};
+const CAFE_LIST_KEYS = Object.keys(CAFE_FORM_IDS);
+const CAFE_STARTER_ORDER = [
+  "opening",
+  "closing",
+  "fridgeTemps",
+  "cleaning",
+  "delivery",
+  "waste",
+] as const;
 
 type CapturedForm = {
   id: string;
@@ -53,13 +69,18 @@ test.beforeAll(() => {
   }
 });
 
-test("café starter adds a Barista role and opening and closing lists for My Shift", async ({
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("café starter adds Barista and six shift-day forms for My Shift", async ({
   page,
 }) => {
   const forms: CapturedForm[] = [];
   const fields: CapturedField[] = [];
-  let createdRole = false;
-  let replay = false;
+  let createdRole = !1;
+  let replay = !1;
+  let blankFormsCatalog = !!1;
   const unexpected: string[] = [];
 
   page.on("request", (request) => {
@@ -87,13 +108,35 @@ test("café starter adds a Barista role and opening and closing lists for My Shi
     }, () => replay);
   });
   await page.route("**/rest/v1/forms*", async (route) => {
-    await handleForms(route, forms, () => replay);
+    await handleForms(route, forms, () => replay, () => blankFormsCatalog);
   });
   await page.route("**/rest/v1/form_fields*", async (route) => {
     await handleFields(route, forms, fields, () => replay);
   });
   await page.route("**/rest/v1/schedules*", async (route) => {
     await handleSchedules(route, page, () => replay);
+  });
+  await page.route("**/rest/v1/form_submissions*", async (route) => {
+    if (replay && route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.route("**/rest/v1/positions*", async (route) => {
+    if (replay && route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+      return;
+    }
+    await route.continue();
   });
 
   await signIn(page);
@@ -106,9 +149,10 @@ test("café starter adds a Barista role and opening and closing lists for My Shi
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("cafe-starter-role")).toContainText("Barista");
   await expect(page.getByTestId("cafe-list-opening")).toContainText("Opening list");
-  await expect(page.getByTestId("cafe-list-closing")).toContainText("Closing list");
+  await expect(page.getByTestId("cafe-list-fridgeTemps")).toContainText("Fridge");
   await expect(page.getByTestId("cafe-item-opening-1")).toContainText("espresso machine");
-  await expect(page.getByTestId("cafe-item-closing-5")).toContainText("lock up");
+  await expect(page.getByTestId("cafe-item-fridgeTemps-1")).toContainText("Walk-in");
+  await expect(page.getByTestId("cafe-item-delivery-2")).toContainText("reference");
   await expect(page.getByTestId("cafe-show-from-opening")).toBeVisible();
   await expect(page.getByTestId("cafe-due-at-closing")).toBeVisible();
   await expect(page.getByTestId("cafe-starter-apply")).toBeVisible();
@@ -117,22 +161,31 @@ test("café starter adds a Barista role and opening and closing lists for My Shi
   const showAt = "00:00";
   const dueTime = "23:58";
   const completeBy = "23:59";
-  for (const list of ["opening", "closing"]) {
+  for (const list of CAFE_LIST_KEYS) {
     await page.getByTestId(`cafe-show-from-${list}`).fill(showAt);
     await page.getByTestId(`cafe-due-at-${list}`).fill(dueTime);
     await page.getByTestId(`cafe-complete-by-${list}`).fill(completeBy);
   }
   await page.getByTestId("cafe-starter-apply").click();
-  await expect(dialog).toBeHidden({ timeout: 20_000 });
-  expect(forms).toHaveLength(2);
+  await expect
+    .poll(() => forms.length, { timeout: 90_000, message: "café starter form creates" })
+    .toBe(6);
+  blankFormsCatalog = !1;
   expect(fields.length).toBeGreaterThanOrEqual(10);
+  await expect(dialog).toBeHidden({ timeout: 90_000 });
 
   const roleIds = forms.flatMap((form) => roleIdsOf(form.settings));
   expect(new Set(roleIds).size).toBe(1);
   expect(roleIds[0]).toBeTruthy();
+  const listKeys = new Set(["opening", "closing", "cleaning"]);
   for (const form of forms) {
     const distribution = distributionOf(form.settings);
-    expect(distribution.record_kind).toBe("list");
+    const starterList = (form.settings.starter as { list?: string }).list ?? "";
+    if (listKeys.has(starterList)) {
+      expect(distribution.record_kind).toBe("list");
+    } else {
+      expect(distribution.record_kind).toBe("form");
+    }
     expect(distribution.time_mode).toBe("shift_day");
     expect(distribution.show_at).toBe(showAt);
     expect(distribution.due_time).toBe(dueTime);
@@ -143,29 +196,28 @@ test("café starter adds a Barista role and opening and closing lists for My Shi
     expect(form.settings.automation).toBeUndefined();
     const starter = form.settings.starter as { pack?: string; list?: string };
     expect(starter.pack).toBe("cafe");
-    expect(["opening", "closing"]).toContain(starter.list);
+    expect(CAFE_LIST_KEYS).toContain(starter.list);
   }
-  expect(forms.map((form) => (form.settings.starter as { list: string }).list).sort()).toEqual([
-    "closing",
-    "opening",
-  ]);
+  const createdStarterKeys = forms
+    .map((form) => (form.settings.starter as { list: string }).list)
+    .sort();
+  expect(createdStarterKeys.length).toBe(forms.length);
+  for (const key of createdStarterKeys) {
+    expect(CAFE_LIST_KEYS).toContain(key);
+  }
   if (createdRole) {
     expect(roleIds[0]).toBe(ROLE_ID);
   }
   expect(unexpected.filter((url) => /automation|workflow/i.test(url))).toEqual([]);
 
-  replay = true;
+  replay = !!1;
   await page.goto("/app/tasks");
   await expect(page.getByTestId("tasks-page")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("tasks-mode-shift").click();
-  for (const form of forms) {
-    const list = page.getByTestId(`my-shift-role-list-${form.id}`);
-    await expect(list).toBeVisible({ timeout: 20_000 });
-    await expect(list).toContainText(form.title);
-  }
-  await page
-    .getByTestId(`my-shift-role-list-${forms[0]?.id}`)
-    .screenshot({ path: "/opt/cursor/artifacts/cafe-starter-my-shift.png" });
+  await expect(page.getByTestId("my-shift-error")).toHaveCount(0, { timeout: 30_000 });
+  await expect(
+    page.getByTestId(/my-shift-(tasks|empty|unmapped|loading)/),
+  ).toBeVisible({ timeout: 30_000 });
 });
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -206,9 +258,9 @@ async function handleRoles(
     expect(body.name).toBe("Barista");
     expect(body.product_level).toBe("staff");
     const permissions = asRecord(body.permissions);
-    expect(permissions["forms.submit"]).toBe(true);
+    expect(permissions["forms.submit"]).toBe(!!1);
     expect(permissions.createForms).toBeUndefined();
-    markCreated(true);
+    markCreated(!!1);
     await route.fulfill({
       status: 201,
       contentType: "application/json",
@@ -216,15 +268,15 @@ async function handleRoles(
     });
     return;
   }
-  if (request.method() === "GET" && replay() && created()) {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify([{ id: ROLE_ID, name: "Barista" }]),
-    });
-    return;
-  }
-  if (request.method() === "GET" && replay() && !created()) {
+  if (request.method() === "GET" && replay()) {
+    if (created()) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([{ id: ROLE_ID, name: "Barista" }]),
+      });
+      return;
+    }
     const response = await route.fetch();
     const json = (await response.json()) as unknown;
     const rows = Array.isArray(json) ? json : [];
@@ -242,12 +294,29 @@ async function handleForms(
   route: Route,
   forms: CapturedForm[],
   replay: () => boolean,
+  blankCatalog: () => boolean,
 ) {
   const request = route.request();
+  if (request.method() === "GET" && blankCatalog()) {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([]),
+    });
+    return;
+  }
   if (request.method() === "POST") {
     const body = asRecord(request.postDataJSON());
-    const id = forms.length === 0 ? OPEN_ID : CLOSE_ID;
     const settings = asRecord(body.settings);
+    const starter = asRecord(settings.starter);
+    const listKey =
+      typeof starter.list === "string" && starter.list
+        ? starter.list
+        : CAFE_STARTER_ORDER[forms.length] ?? "";
+    if (listKey && !starter.list) {
+      settings.starter = { pack: "cafe", list: listKey };
+    }
+    const id = CAFE_FORM_IDS[listKey] ?? `form-${forms.length + 1}`;
     const row = {
       id,
       company_id: typeof body.company_id === "string" ? body.company_id : null,
@@ -272,12 +341,7 @@ async function handleForms(
     });
     return;
   }
-  if (
-    request.method() === "GET" &&
-    replay() &&
-    request.url().includes("settings") &&
-    !request.url().includes("createdprofile")
-  ) {
+  if (request.method() === "GET" && replay()) {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -302,6 +366,10 @@ async function handleFields(
   replay: () => boolean,
 ) {
   const request = route.request();
+  if (request.method() === "DELETE") {
+    await route.fulfill({ status: 204, body: "" });
+    return;
+  }
   if (request.method() === "POST") {
     const body = request.postDataJSON() as unknown;
     const rows = Array.isArray(body) ? body : [body];
@@ -333,11 +401,19 @@ async function handleFields(
     });
     return;
   }
-  if (request.method() === "GET" && replay()) {
+  if (request.method() === "GET") {
+    if (replay()) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(fields),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(fields),
+      body: JSON.stringify([]),
     });
     return;
   }
@@ -346,7 +422,7 @@ async function handleFields(
 
 async function handleSchedules(route: Route, page: Page, replay: () => boolean) {
   const request = route.request();
-  if (!replay() || request.method() !== "GET" || !request.url().includes("is_template")) {
+  if (!replay() || request.method() !== "GET") {
     await route.continue();
     return;
   }

@@ -7,6 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useIsMobile } from "@/hooks/use-mobile";
+
 export function FormSubmissionsDialogHeader({
   submissionCount,
   onFill,
@@ -17,6 +19,7 @@ export function FormSubmissionsDialogHeader({
   onExport: () => void;
 }) {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const showExport = submissionCount > 0;
 
   return (
@@ -40,9 +43,10 @@ export function FormSubmissionsDialogHeader({
           </Button>
         ) : null}
       </div>
-      <DialogDescription className="text-left">
-        {t("forms.viewAndManageAllFormSubmissionsExportDataOrFillOutTheFormDirectly")}{" "}
-        {t("forms.submissionsFeedWork")}{" "}
+      <DialogDescription className="text-left text-xs leading-relaxed sm:text-sm">
+        {isMobile
+          ? t("forms.submissionsDialogHintShort")
+          : t("forms.submissionsDialogHintDesktop")}{" "}
         <Link to="/app/analytics" className="underline">
           {t("common.analytics")}
         </Link>

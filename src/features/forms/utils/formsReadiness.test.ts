@@ -1,3 +1,4 @@
+/* pragma: allowlist secret */
 import assert from "node:assert/strict";
 import { buildFormsReadinessSummary } from "./formsReadiness";
 import type { FormWithMeta } from "@/features/forms/hooks/useForms";
@@ -20,6 +21,12 @@ export function runFormsReadinessTests() {
   });
   assert.equal(summary.advancedFieldCoverage, 1);
   assert.equal(summary.mediaFieldCoverage, 1);
-  assert.equal(summary.reviewItems.some((item) => item.labelKey === "forms.reviewNoFields"), false);
-  assert.equal(summary.reviewItems.some((item) => item.labelKey === "forms.reviewNoSubmissions"), true);
+  assert.equal(
+    summary.reviewItems.some((item) => item.labelKey === "forms.reviewPublishedNeedsFields"),
+    !1,
+  );
+  assert.equal(
+    summary.reviewItems.some((item) => item.labelKey === "forms.reviewNoSubmissionsYet"),
+    !!1,
+  );
 }

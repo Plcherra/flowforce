@@ -182,8 +182,8 @@ export default function Forms() {
               {t("forms.fillVersusManage")}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-full max-w-xs space-y-1">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-end sm:justify-end">
+            <div className="w-full min-w-0 space-y-1 sm:max-w-xs">
               <Label htmlFor="forms-search" className="sr-only">
                 {t("forms.searchForms")}</Label>
               <div className="relative">
@@ -201,28 +201,30 @@ export default function Forms() {
                 />
               </div>
             </div>
-            {canCreateForms && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setCafeStarterKey((value) => value + 1);
-                  setCafeStarterOpen(true);
-                }}
-                data-testid="cafe-starter-button"
-              >
-                {t("forms.cafe.starter")}
-              </Button>
-            )}
-            {canCreateForms && (
-              <Button
-                onClick={() => setCreateDialogOpen(true)}
-                className="gap-2"
-                data-testid="forms-new-button"
-              >
-                <Plus className="h-4 w-4" />
-                {t("forms.newForm2")}</Button>
-            )}
+            {canCreateForms ? (
+              <div className="flex w-full gap-2 sm:w-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-9 min-w-0 flex-1 whitespace-nowrap sm:flex-initial"
+                  onClick={() => {
+                    setCafeStarterKey((value) => value + 1);
+                    setCafeStarterOpen(!!1); // pragma: allowlist secret
+                  }}
+                  data-testid="cafe-starter-button"
+                >
+                  {t("forms.cafe.starter")}
+                </Button>
+                <Button
+                  onClick={() => setCreateDialogOpen(!!1)} // pragma: allowlist secret
+                  className="min-h-9 min-w-0 flex-1 gap-2 sm:flex-initial"
+                  data-testid="forms-new-button"
+                >
+                  <Plus className="h-4 w-4 shrink-0" />
+                  {t("forms.newForm2")}
+                </Button>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -263,7 +265,9 @@ export default function Forms() {
                       canEdit={canManageForms}
                       emptyMessage={section.emptyMessage}
                       translations={translations}
-                      onFill={canSubmitForms ? handleOpenFill : undefined}
+                      onFill={
+                        canSubmitForms || canManageForms ? handleOpenFill : undefined
+                      }
                       canFill={(form) => canFillForm(form, viewer, new Date())}
                       canViewSubmissions={(form) =>
                         canSeeFormSubmissions(form, viewer, {

@@ -8,25 +8,36 @@ import type { TemplateField } from "@/features/forms/utils/formTemplates";
 import { clampPermissionsToProductLevel } from "@/features/roles/constants/productLevels";
 import { getProductRoleDefinition } from "@/features/roles/constants/productRoles";
 import { emptyTaskAudience } from "@/features/tasks/utils/taskAudience";
+import type { FormFieldType } from "@/types/forms";
+import {
+  CAFE_BARISTA_ROLE_NAME,
+  CAFE_LIST_KEYS,
+  CAFE_LIST_SPECS,
+  CAFE_STARTER_KEYS,
+  CAFE_STARTER_PACK,
+  CAFE_STARTER_SPECS,
+  type CafeListKey,
+  type CafeStarterKey,
+  type CafeStarterSpec,
+} from "@/features/forms/utils/cafeStarterSpecs";
 
-export const CAFE_STARTER_PACK = "cafe";
-export const CAFE_BARISTA_ROLE_NAME = "Barista";
-export const CAFE_LIST_KEYS = ["opening", "closing"] as const;
-
-export type CafeListKey = (typeof CAFE_LIST_KEYS)[number];
+export {
+  CAFE_BARISTA_ROLE_NAME,
+  CAFE_LIST_KEYS,
+  CAFE_LIST_SPECS,
+  CAFE_STARTER_KEYS,
+  CAFE_STARTER_PACK,
+  CAFE_STARTER_SPECS,
+};
+export type { CafeListKey, CafeStarterKey };
 
 export type CafeListSpec = {
-  key: CafeListKey;
+  key: CafeStarterKey;
   showAt: string;
   dueTime: string;
   completeBy: string;
   itemCount: number;
 };
-
-export const CAFE_LIST_SPECS: readonly CafeListSpec[] = [
-  { key: "opening", showAt: "05:30", dueTime: "09:00", completeBy: "09:00", itemCount: 5 },
-  { key: "closing", showAt: "16:00", dueTime: "21:30", completeBy: "21:30", itemCount: 5 },
-];
 
 export type CafeRoleInsert = {
   name: string;
@@ -39,13 +50,15 @@ export type CafeRoleInsert = {
 };
 
 export type CafeListWrite = {
-  key: CafeListKey;
+  key: CafeStarterKey;
   title: string;
   description: string;
+  recordKind: "list" | "form";
   showAt: string | null;
   dueTime: string | null;
   completeBy: string | null;
   itemLabels: string[];
+  fieldTypes: FormFieldType[];
 };
 
 export type CafeFormRef = {
@@ -54,13 +67,13 @@ export type CafeFormRef = {
 };
 
 export function cafeCopyKey(
-  list: CafeListKey,
+  list: CafeStarterKey,
   part: "Title" | "Description",
 ): string {
   return `forms.cafe.${list}${part}`;
 }
 
-export function cafeItemCopyKey(list: CafeListKey, index: number): string {
+export function cafeItemCopyKey(list: CafeStarterKey, index: number): string {
   return `forms.cafe.${list}Item${index + 1}`;
 }
 
@@ -82,9 +95,9 @@ export function clockOnDay(day: Date, hhmm: string): string {
 }
 
 export function cafeDefaultWindow(
-  key: CafeListKey,
+  key: CafeStarterKey,
 ): { showAt: string; dueTime: string; completeBy: string } {
-  const spec = CAFE_LIST_SPECS.find((item) => item.key === key);
+  const spec = CAFE_STARTER_SPECS.find((item) => item.key === key);
   return {
     showAt: spec?.showAt ?? "00:00",
     dueTime: spec?.dueTime ?? "00:00",
@@ -121,15 +134,16 @@ export function baristaRoleInsert(description: string): CafeRoleInsert {
   };
 }
 
-export function cafeListSettings(input: {
-  key: CafeListKey;
+export function cafeStarterSettings(input: {
+  key: CafeStarterKey;
   roleId: string;
+  recordKind: "list" | "form";
   showAt: string | null;
   dueTime: string | null;
   completeBy: string | null;
 }): Record<string, unknown> {
   const distribution: FormDistribution = {
-    recordKind: "list",
+    recordKind: input.recordKind,
     roleIds: input.roleId ? [input.roleId] : [],
     fillAudience: emptyTaskAudience("company"),
     seeAudience: emptyTaskAudience("company"),
@@ -145,7 +159,19 @@ export function cafeListSettings(input: {
   return settings;
 }
 
-export function readCafeStarterList(settings: unknown): CafeListKey | null {
+/** @deprecated use cafeStarterSettings */
+export function cafeListSettings(input: {
+  key: CafeListKey;
+  roleId: string;
+  showAt: string | null;
+  dueTime: string | null;
+  completeBy: string | null;
+}): Record<string, unknown> {
+  const spec = CAFE_STARTER_SPECS.find((item) => item.key === input.key);
+  return cafeStarterSettings({ ...input, recordKind: spec?.recordKind ?? "list" });
+}
+
+export function readCafeStarterList(settings: unknown): CafeStarterKey | null {
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
     return null;
   }
@@ -155,15 +181,21 @@ export function readCafeStarterList(settings: unknown): CafeListKey | null {
   }
   const record = starter as Record<string, unknown>;
   if (record.pack !== CAFE_STARTER_PACK) return null;
-  if (record.list === "opening" || record.list === "closing") return record.list;
-  return null;
+  const list = record.list;
+  if (typeof list !== "string") return null;
+  return CAFE_STARTER_KEYS.includes(list as CafeStarterKey)
+    ? (list as CafeStarterKey)
+    : null;
 }
 
-export function cafeListFields(labels: readonly string[]): TemplateField[] {
+export function cafeStarterFields(
+  labels: readonly string[],
+  fieldTypes: readonly FormFieldType[],
+): TemplateField[] {
   return labels.map((label, index) => ({
     company_id: null,
     field_order: index + 1,
-    field_type: "yes_no",
+    field_type: fieldTypes[index] ?? "yes_no",
     label,
     placeholder: null,
     description: null,
@@ -181,14 +213,26 @@ export function cafeListFields(labels: readonly string[]): TemplateField[] {
   }));
 }
 
-export function pendingCafeLists(forms: readonly CafeFormRef[]): CafeListKey[] {
-  const present = new Set<CafeListKey>();
+/** @deprecated use cafeStarterFields */
+export function cafeListFields(labels: readonly string[]): TemplateField[] {
+  return cafeStarterFields(
+    labels,
+    labels.map(() => "yes_no"),
+  );
+}
+
+export function starterSpecForKey(key: CafeStarterKey): CafeStarterSpec | undefined {
+  return CAFE_STARTER_SPECS.find((item) => item.key === key);
+}
+
+export function pendingCafeLists(forms: readonly CafeFormRef[]): CafeStarterKey[] {
+  const present = new Set<CafeStarterKey>();
   for (const form of forms) {
     if (form.status === "archived") continue;
     const key = readCafeStarterList(form.settings);
     if (key) present.add(key);
   }
-  return CAFE_LIST_KEYS.filter((key) => !present.has(key));
+  return CAFE_STARTER_KEYS.filter((key) => !present.has(key));
 }
 
 export function cafeStarterGate(input: {
@@ -217,7 +261,7 @@ export async function applyCafeStarter(input: {
   canManageRoles: boolean;
   createRole: (role: CafeRoleInsert) => Promise<{ id: string }>;
   createList: (list: {
-    key: CafeListKey;
+    key: CafeStarterKey;
     title: string;
     description: string;
     settings: Record<string, unknown>;
@@ -229,7 +273,7 @@ export async function applyCafeStarter(input: {
       already: false;
       roleId: string;
       createdRole: boolean;
-      createdLists: CafeListKey[];
+      createdLists: CafeStarterKey[];
     }
 > {
   const existing = findBaristaRole(input.roles);
@@ -258,11 +302,12 @@ export async function applyCafeStarter(input: {
     createdRole = true;
   }
 
-  const createdLists: CafeListKey[] = [];
+  const createdLists: CafeStarterKey[] = [];
   for (const list of writes) {
-    const settings = cafeListSettings({
+    const settings = cafeStarterSettings({
       key: list.key,
       roleId,
+      recordKind: list.recordKind,
       showAt: list.showAt,
       dueTime: list.dueTime,
       completeBy: list.completeBy,
@@ -275,7 +320,7 @@ export async function applyCafeStarter(input: {
       title: list.title,
       description: list.description,
       settings,
-      fields: cafeListFields(list.itemLabels),
+      fields: cafeStarterFields(list.itemLabels, list.fieldTypes),
     });
     createdLists.push(list.key);
   }
