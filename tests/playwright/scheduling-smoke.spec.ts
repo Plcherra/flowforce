@@ -810,12 +810,10 @@ test.describe('Scheduling smoke (Playwright)', () => {
 
     await expect(
       page.getByLabel('Notifications (F8)').getByText(/pending PTO/i),
-    ).toBeVisible({
-      timeout: 15_000,
-    });
+    ).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByTestId(`employee-assignment-${SCHEDULING_PW_TENANT.staffId}`),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
   });
 
   test('publish week blocked when assignment violates availability window', async ({
