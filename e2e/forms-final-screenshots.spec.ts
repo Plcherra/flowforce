@@ -99,7 +99,11 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
         timeout: 60_000,
       });
       await expect(
-        page.getByTestId("forms-section-archived").getByText(archiveTitle, { exact: !!1 }), // pragma: allowlist secret
+        page
+          .getByTestId("forms-section-archived")
+          .getByTestId(/form-row-/)
+          .filter({ hasText: archiveTitle })
+          .first(),
       ).toBeVisible({ timeout: 30_000 });
       await page.screenshot({
         path: `/opt/cursor/artifacts/forms-final-${suffix}-archived.png`,
