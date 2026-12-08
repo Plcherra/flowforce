@@ -150,14 +150,14 @@
     "ticket": "FF-SPLIT-34"
   },
   {
-    "path": "src/features/scheduling/components/ShiftWizardDialog.tsx",
-    "lines": 677,
-    "ticket": "FF-SPLIT-31"
-  },
-  {
     "path": "src/features/inventory/pages/ItemsSetup.tsx",
     "lines": 691,
     "ticket": "FF-SPLIT-36"
+  },
+  {
+    "path": "src/features/scheduling/components/ShiftWizardDialog.tsx",
+    "lines": 677,
+    "ticket": "FF-SPLIT-31"
   },
   {
     "path": "src/lib/permissions/registry.ts",
