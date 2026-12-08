@@ -131,7 +131,7 @@ export function FormsReadinessPanel({
     [forms, readinessQuery.data],
   );
 
-  const requiredCount = readinessQuery.isLoading ? "…" : summary.requiredFields;
+  const requiredCount = summary.requiredFields;
   const reviewVisibleLimit = 3;
   const reviewItems = summary.reviewItems;
   const hiddenReviewCount = Math.max(0, reviewItems.length - reviewVisibleLimit);
@@ -158,10 +158,12 @@ export function FormsReadinessPanel({
               <dt className="inline">{t("forms.readinessSubmissions")}: </dt>
               <dd className="inline font-medium text-foreground">{summary.totalSubmissions}</dd>
             </div>
-            <div className="col-span-2 sm:col-span-1">
-              <dt className="inline">{t("forms.readinessRequiredFields")}: </dt>
-              <dd className="inline font-medium text-foreground">{requiredCount}</dd>
-            </div>
+            {readinessQuery.isLoading || readinessQuery.isFetching ? null : (
+              <div className="col-span-2 sm:col-span-1">
+                <dt className="inline">{t("forms.readinessRequiredFields")}: </dt>
+                <dd className="inline font-medium text-foreground">{requiredCount}</dd>
+              </div>
+            )}
           </dl>
         </div>
         {isMobile ? (
