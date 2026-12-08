@@ -1,12 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import localizedFormat from "dayjs/plugin/localizedFormat";
-import "dayjs/locale/de";
-import "dayjs/locale/es";
-import "dayjs/locale/fr";
-import "dayjs/locale/it";
-import "dayjs/locale/pt";
 import { AlertCircle, Clock, Lock, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -52,17 +46,12 @@ import {
   hoursForDayState,
 } from "@/features/availability/utils/dayAvailabilityState";
 import { useTranslation } from "react-i18next";
-dayjs.extend(localizedFormat);
-
-const DAY_LABEL_KEYS = [
-  "schedule.dayMonShort",
-  "schedule.dayTueShort",
-  "schedule.dayWedShort",
-  "schedule.dayThuShort",
-  "schedule.dayFriShort",
-  "schedule.daySatShort",
-  "schedule.daySunShort",
-] as const;
+import { useAvailabilityWeekFormatting } from "@/features/availability/hooks/useAvailabilityWeekFormatting";
+import {
+  availabilityEditorForPattern,
+  cloneAvailabilityGrid,
+  hashAvailabilityGrid,
+} from "@/features/availability/utils/availabilityRequestFormUtils";
 
 export type AvailabilityGrid = Record<number, number[]>; // 0 = Monday ... 6 = Sunday
 
@@ -90,28 +79,6 @@ interface LockInfo {
   postingWeekday: number | null;
 }
 
-const hashGrid = (grid: AvailabilityGrid) =>
-  JSON.stringify(grid, Object.keys(grid).sort());
-
-const cloneGrid = (grid: AvailabilityGrid): AvailabilityGrid => {
-  const next: AvailabilityGrid = {};
-  Object.entries(grid).forEach(([day, hours]) => {
-    next[Number(day)] = [...(hours ?? [])];
-  });
-  return next;
-};
-
-const editorForPattern = (
-  weekStart: string,
-  day: number,
-  pattern: RepeatPattern | null,
-): RepeatEditorValue => ({
-  choice: choiceFromPattern(pattern),
-  interval: pattern ? String(pattern.interval) : "1",
-  unit: pattern?.unit ?? "days",
-  anchor: pattern?.anchor ?? availabilityAnchorDate(weekStart, day) ?? weekStart,
-});
-
 export function AvailabilityRequestForm({
   orgId,
   employeeId,
@@ -120,24 +87,20 @@ export function AvailabilityRequestForm({
   initialRepeats,
   onSaveDirect,
 }: AvailabilityRequestFormProps) {
-  const { t, i18n } = useTranslation();
-  const weekStartLabel = useMemo(() => {
-    const localeCode = (i18n.resolvedLanguage || i18n.language || "en")
-      .split("-")[0]
-      ?.toLowerCase();
-    return dayjs(weekStart).locale(localeCode || "en").format("LL");
-  }, [i18n.language, i18n.resolvedLanguage, weekStart]);
+  const { t } = useTranslation();
+  const { weekStartLabel, formatLocalizedDate, weekdayLabels } =
+    useAvailabilityWeekFormatting(weekStart);
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [patterns, setPatterns] = useState<Record<number, RepeatPattern | null>>(
     () => ({ ...(initialRepeats ?? {}) }),
   );
   const [editor, setEditor] = useState<RepeatEditorValue>(() =>
-    editorForPattern(weekStart, 0, null),
+    availabilityEditorForPattern(weekStart, 0, null),
   );
   const { toast } = useToast();
 
   const [editingGrid, setEditingGrid] = useState<AvailabilityGrid>(() =>
-    cloneGrid(initialAvailability),
+    cloneAvailabilityGrid(initialAvailability),
   );
 
   const { data: lockInfo, isLoading: _lockInfoLoading, error: _lockInfoError } = useQuery<LockInfo>({
@@ -280,27 +243,23 @@ export function AvailabilityRequestForm({
     );
   }, [lockInfo]);
 
-  const formattedSendWindowStart = useMemo(() => {
-    if (!sendAction?.windowStart) return "";
-    const localeCode = (i18n.resolvedLanguage || i18n.language || "en")
-      .split("-")[0]
-      ?.toLowerCase();
-    return dayjs(sendAction.windowStart).locale(localeCode || "en").format("LL");
-  }, [i18n.language, i18n.resolvedLanguage, sendAction?.windowStart]);
+  const formattedSendWindowStart = sendAction?.windowStart
+    ? formatLocalizedDate(sendAction.windowStart)
+    : "";
 
   const dayIsEditable = (_dayIndex: number) => true;
 
   const setDayHours = (dayIndex: number, hours: number[]) => {
     if (!dayIsEditable(dayIndex)) return;
     setEditingGrid((prev) => {
-      const next = cloneGrid(prev);
+      const next = cloneAvailabilityGrid(prev);
       next[dayIndex] = hours;
       return next;
     });
   };
 
   const hasChanges = useMemo(
-    () => hashGrid(editingGrid) !== hashGrid(initialAvailability),
+    () => hashAvailabilityGrid(editingGrid) !== hashAvailabilityGrid(initialAvailability),
     [editingGrid, initialAvailability],
   );
   const repeatDirty = useMemo(
@@ -332,7 +291,7 @@ export function AvailabilityRequestForm({
     );
     if (!checked) return;
     if (editor.choice === "none") {
-      setEditor(editorForPattern(weekStart, day, patterns[day] ?? null));
+      setEditor(availabilityEditorForPattern(weekStart, day, patterns[day] ?? null));
       return;
     }
     setPatterns((current) =>
@@ -450,8 +409,7 @@ export function AvailabilityRequestForm({
               {t("availability.dayStateLegend")}
             </p>
             <div className="space-y-2" data-testid="availability-weekday-rows">
-            {DAY_LABEL_KEYS.map((dayLabelKey, dayIndex) => {
-              const label = t(dayLabelKey);
+            {weekdayLabels.map((label, dayIndex) => {
               const hours = editingGrid[dayIndex] ?? [];
               const state = dayAvailabilityState(hours);
               const range =
@@ -590,10 +548,10 @@ export function AvailabilityRequestForm({
             <Button
               variant="outline"
               onClick={() => {
-                setEditingGrid(cloneGrid(initialAvailability));
+                setEditingGrid(cloneAvailabilityGrid(initialAvailability));
                 setPatterns({ ...(initialRepeats ?? {}) });
                 setSelectedDays([]);
-                setEditor(editorForPattern(weekStart, 0, null));
+                setEditor(availabilityEditorForPattern(weekStart, 0, null));
               }}
               disabled={!hasChanges && !repeatDirty}
             >{t("forms.reset")}</Button>

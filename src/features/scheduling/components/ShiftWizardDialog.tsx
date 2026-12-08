@@ -32,7 +32,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { differenceInMinutes } from "date-fns";
 import { templateShiftWindow } from "@/features/scheduling/utils/templateShiftWindow";
-import { shiftTimeRangeInvalid } from "@/features/scheduling/utils/shiftTimeValidation";
+import { assignShiftWizardUsers } from "./shift-wizard/assignShiftWizardUsers";
+import {
+  shiftWizardSaveBlocker,
+  shiftWizardSavedToastKeys,
+} from "./shift-wizard/validateShiftWizardSave";
+import { persistShiftWizardTasks } from "./shift-wizard/persistShiftWizardTasks";
 import { useShiftTemplates } from "@/features/scheduling/hooks/useShiftTemplates";
 import { DetailsTab } from "./shift-wizard/DetailsTab";
 import { UsersTab } from "./shift-wizard/UsersTab";
@@ -45,8 +50,6 @@ import {
   getShiftLaborHours,
 } from "@/features/scheduling/utils/scheduleReadiness";
 import { queryKeys } from "@/lib/queryKeys";
-import { insertTask } from "@/features/tasks/repositories/tasksRepository";
-import { shiftTaskRow } from "@/features/tasks/utils/shiftTaskWrite";
 import type { Json } from "@/integrations/supabase/public-types";
 import { logger } from "@/utils/logger";
 import { shiftDraftRole } from "@/features/scheduling/utils/shiftDraftRole";
@@ -318,112 +321,20 @@ export function ShiftWizardDialog({
     setActiveTab("details");
   };
 
-  const persistShiftTasks = async (shiftId: string, shiftEnd: Date) => {
-    if (!companyId || !user?.id || formData.tasks.length === 0) return [];
-
-    const errors: string[] = [];
-    for (const task of formData.tasks) {
-      const title = task.title.trim();
-      if (!title) continue;
-      try {
-        const row = shiftTaskRow({
-          title,
-          description: task.description,
-          priority: task.priority,
-          estimatedMinutes: task.estimated_minutes,
-          formId: task.formId ?? null,
-          assigneeIds: task.assigneeIds?.length
-            ? task.assigneeIds
-            : formData.assignedusers,
-          startsAt: task.startsAt ?? null,
-          endsAt: task.endsAt ?? null,
-          companyId,
-          createdBy: user.id,
-          scheduleId: shiftId,
-          shiftTitle: formData.title || t("schedule.untitledShift"),
-          fallbackDue: shiftEnd.toISOString(),
-        });
-        await insertTask({ ...row, links: row.links as Json });
-      } catch (err) {
-        const message =
-          err instanceof Error ? err.message : t("literals.failedToSaveShiftTask");
-        logger.error("Failed to save shift task", {
-          error: err,
-          tags: ["error"],
-        });
-        errors.push(message);
-      }
-    }
-    return errors;
-  };
-
-  const handleAssignUsers = async (
-    shiftId: string,
-  ): Promise<{ failed: boolean; assignedCount: number }> => {
-    if (!assign) return { failed: false, assignedCount: 0 };
-    const assignments = formData.assignedusers ?? [];
-    if (assignments.length === 0) return { failed: false, assignedCount: 0 };
-
-    let assignedCount = 0;
-    let failed = false;
-    for (const userId of assignments) {
-      try {
-        const success = await assign(shiftId, userId, "assigned", {
-          silent: true,
-          refresh: false,
-        });
-        if (!success) {
-          failed = true;
-        } else {
-          assignedCount += 1;
-        }
-      } catch (err) {
-        failed = true;
-        const errorMessage =
-          err instanceof Error ? err.message : t("literals.failedToAssignUserToShift");
-        logger.error("Failed to assign user to shift", {
-          error: err,
-          tags: ["error"],
-        });
-        toast({
-          title: t("schedule.assignmentError"),
-          description: errorMessage,
-          variant: "destructive",
-        });
-      }
-    }
-
-    if (failed) {
-      logger.warn("Some user assignments failed", {
-        context: { shiftId, assignedCount, requested: assignments.length },
-        tags: ["warning"],
-      });
-    }
-    return { failed, assignedCount };
-  };
-
   const handleSave = async (publish: boolean) => {
     if (!createSchedule) return;
 
+    const saveBlocker = shiftWizardSaveBlocker(formData);
+    if (saveBlocker) {
+      toast({
+        title: t(saveBlocker.titleKey),
+        description: t(saveBlocker.descriptionKey),
+        variant: "destructive",
+      });
+      return;
+    }
+
     const title = formData.title.trim();
-    if (!title) {
-      toast({
-        title: t("schedule.shiftCreationFailed"),
-        description: t("schedule.shiftTitleRequired"),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!formData.is_all_day && shiftTimeRangeInvalid(formData.start_time, formData.end_time)) {
-      toast({
-        title: t("schedule.shiftCreationFailed"),
-        description: t("schedule.shiftEndBeforeStart"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     setPendingAction(publish ? "publish" : "draft");
     try {
       const { start, end } = getShiftWindow();
@@ -461,8 +372,26 @@ export function ShiftWizardDialog({
       const created = await createSchedule(payload, { silent: true });
       if (!created) return;
 
-      const assignmentResult = await handleAssignUsers(created.id);
-      const taskErrors = await persistShiftTasks(created.id, end);
+      const assignmentResult = await assignShiftWizardUsers({
+        shiftId: created.id,
+        userIds: formData.assignedusers ?? [],
+        assign,
+        t,
+        onAssignmentError: (description) =>
+          toast({
+            title: t("schedule.assignmentError"),
+            description,
+            variant: "destructive",
+          }),
+      });
+      const taskErrors = await persistShiftWizardTasks({
+        shiftId: created.id,
+        shiftEnd: end,
+        formData,
+        companyId,
+        userId: user?.id,
+        t,
+      });
 
       if (companyId && weekRange?.start && weekRange?.end) {
         await Promise.all([
@@ -499,18 +428,15 @@ export function ShiftWizardDialog({
       resetForm();
 
       const shiftTitle = title || t("schedule.shiftSingular");
-      const savedKey = publish
-        ? formData.tasks.length > 0
-          ? "schedule.shiftCreatedTasksPublished"
-          : "schedule.shiftCreatedPublished"
-        : formData.tasks.length > 0
-          ? "schedule.shiftCreatedTasksDraft"
-          : "schedule.shiftCreatedDraft";
+      const { titleKey, savedKey } = shiftWizardSavedToastKeys(
+        publish,
+        formData.tasks.length,
+      );
       toast({
         title:
           taskErrors.length > 0
             ? t("schedule.shiftCreatedTasksFailed")
-            : t("schedule.shiftCreated"),
+            : t(titleKey),
         description:
           taskErrors.length > 0 ? taskErrors[0] : t(savedKey, { title: shiftTitle }),
         variant: taskErrors.length > 0 ? "destructive" : "default",
