@@ -605,7 +605,7 @@ test.describe('Scheduling smoke (Playwright)', () => {
     await template.scrollIntoViewIfNeeded();
     await targetCell.scrollIntoViewIfNeeded();
     await template.dragTo(targetCell);
-    await expect(page.getByText(/cannot assign shift/i)).toBeVisible({
+    await expect(page.getByText(/cannot assign shift/i).first()).toBeVisible({
       timeout: 15_000,
     });
   });
