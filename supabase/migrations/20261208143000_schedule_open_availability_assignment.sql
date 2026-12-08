@@ -140,7 +140,7 @@ begin
 
   if v_has_pending_pto then
     return jsonb_build_object(
-      'allowed', true, -- pragma: allowlist secret
+      'allowed', false,
       'severity', 'warning',
       'reasons', jsonb_build_array('Employee has pending PTO on this day.')
     );
