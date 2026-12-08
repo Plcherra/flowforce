@@ -1,3 +1,5 @@
+import { translateAvailabilityHint } from "@/i18n/translateAvailabilityHint";
+
 const REASON_KEYS: Record<string, string> = {
   "Invalid shift times": "schedule.invalidShiftTimes",
   "Employee is unavailable for this shift.": "schedule.employeeUnavailableShift",
@@ -14,7 +16,11 @@ export function translateScheduleReason(
 ): string {
   const unavailable = /^Employee is unavailable \((.*)\)\.$/.exec(reason);
   if (unavailable) {
-    return t("schedule.employeeUnavailableHint", { hint: unavailable[1] ?? "" });
+    const rawHint = unavailable[1] ?? "";
+    const hint =
+      translateAvailabilityHint(rawHint, t) ??
+      (rawHint.startsWith("schedule.") ? t(rawHint) : rawHint);
+    return t("schedule.employeeUnavailableHint", { hint });
   }
   const key = REASON_KEYS[reason];
   return key ? t(key) : reason;

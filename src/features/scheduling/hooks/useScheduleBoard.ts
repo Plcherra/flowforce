@@ -27,6 +27,7 @@ import {
   placeEventsOnDayShifts,
 } from "@/features/scheduling/services/placeDayEvents";
 import { shiftIsOpen } from "@/features/scheduling/utils/shiftChipPaint";
+import { useOrgAvailabilityChoice } from "@/features/scheduling/hooks/useOrgAvailabilityChoice";
 
 interface LocationOption {
   id: string;
@@ -77,6 +78,11 @@ export function useScheduleBoard({
     mutations,
     teamMembers,
   } = useScheduling();
+  const { profile } = useProfile();
+  const { data: availabilityChoice } = useOrgAvailabilityChoice(profile?.company_id);
+  const availabilityEnforcement =
+    availabilityChoice === "fixed" ? "fixed" : "open";
+
   const {
     createSchedule,
     updateSchedule,
@@ -90,7 +96,6 @@ export function useScheduleBoard({
     copyWeek,
     publishWeek,
   } = mutations;
-  const { profile } = useProfile();
   const { t } = useTranslation();
 
   const companyId = profile?.companyId ?? null;
@@ -304,11 +309,17 @@ export function useScheduleBoard({
             staffAvailability,
           }).blockingConflictCount
         : 0;
+      const unassignedShiftCount = isPublished
+        ? filteredSchedules.filter(
+            (shift) => (shift.assignments?.length ?? 0) === 0,
+          ).length
+        : 0;
       await publishWeek({
         weekStart: weekStart.toISOString(),
         weekEnd: weekEnd.toISOString(),
         isPublished,
         blockingConflictCount,
+        unassignedShiftCount,
       });
     },
     [
@@ -330,6 +341,7 @@ export function useScheduleBoard({
         staffAvailability,
         timeOff: timeOffRequests,
         unavailability,
+        availabilityEnforcement,
       }),
     [
       employees,
@@ -337,6 +349,7 @@ export function useScheduleBoard({
       staffAvailability,
       timeOffRequests,
       unavailability,
+      availabilityEnforcement,
     ],
   );
 

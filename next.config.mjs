@@ -62,10 +62,16 @@ const nextConfig = {
     ],
   },
   async headers() {
+    const headers =
+      process.env.NODE_ENV === 'development'
+        ? productionSecurityHeaders().filter(
+            (header) => header.key !== 'Content-Security-Policy',
+          )
+        : productionSecurityHeaders();
     return [
       {
         source: '/:path*',
-        headers: productionSecurityHeaders(),
+        headers,
       },
     ];
   },

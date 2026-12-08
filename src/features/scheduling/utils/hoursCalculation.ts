@@ -137,7 +137,7 @@ export function calculateDailyGridStats(
       filled: 0,
       partial: 0,
       open: 0,
-      coverageRatio: 1,
+      coverageRatio: 0,
     });
   }
 
@@ -167,7 +167,7 @@ export function calculateDailyGridStats(
     const total = entry.filled + entry.partial + entry.open;
     const weighted =
       entry.filled + entry.partial * 0.5;
-    entry.coverageRatio = total > 0 ? weighted / total : 1;
+    entry.coverageRatio = total > 0 ? weighted / total : 0;
     entry.laborHours = Math.round(entry.laborHours * 10) / 10;
   }
 

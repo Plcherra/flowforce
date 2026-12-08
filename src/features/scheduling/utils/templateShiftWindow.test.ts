@@ -10,7 +10,9 @@ export function runTemplateShiftWindowTests() {
   assert.equal(sameDay.endTime.getMinutes(), 30);
   assert.equal(sameDay.endTime.getDate(), 8);
 
-  const overnight = templateShiftWindow(day, "18:00", "01:30");
+  const overnight = templateShiftWindow(day, "18:00", "01:30", {
+    allowNextDayEnd: true,
+  });
   assert.equal(overnight.endTime.getDate(), 9);
   assert.equal(overnight.endTime.getHours(), 1);
   assert.equal(overnight.endTime.getMinutes(), 30);

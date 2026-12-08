@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(9);
+select plan(10);
 
 select set_config('request.jwt.claim.role', 'service_role', true);
 reset role;
@@ -15,6 +15,7 @@ where schedule_id in (
 delete from public.schedules where company_id = '1d000000-0000-4000-8000-000000000001';
 delete from public.time_off_requests where user_id = '2d000000-0000-4000-8000-000000000002';
 delete from public.staff_availability where company_id = '1d000000-0000-4000-8000-000000000001';
+delete from public.org_prefs where id = '1d000000-0000-4000-8000-000000000001';
 delete from public.company_members where company_id = '1d000000-0000-4000-8000-000000000001';
 delete from public.profiles where id in ('2d000000-0000-4000-8000-000000000001', '2d000000-0000-4000-8000-000000000002');
 delete from public.companies where id = '1d000000-0000-4000-8000-000000000001';
@@ -51,6 +52,9 @@ insert into public.company_members (company_id, user_id, role, added_at)
 values
   ('1d000000-0000-4000-8000-000000000001', '2d000000-0000-4000-8000-000000000001', 'manager', now()),
   ('1d000000-0000-4000-8000-000000000001', '2d000000-0000-4000-8000-000000000002', 'staff', now());
+
+insert into public.org_prefs (id, availability_choice)
+values ('1d000000-0000-4000-8000-000000000001', 'fixed');
 
 insert into public.staff_availability (
   company_id,
@@ -117,25 +121,6 @@ values
     false
   );
 
-insert into public.time_off_requests (
-  company_id,
-  user_id,
-  start_date,
-  end_date,
-  status,
-  type,
-  reason
-)
-values (
-  '1d000000-0000-4000-8000-000000000001',
-  '2d000000-0000-4000-8000-000000000002',
-  '2026-07-07',
-  '2026-07-07',
-  'pending',
-  'pto',
-  'Pending day off'
-);
-
 select set_config('request.jwt.claim.sub', '2d000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
 
@@ -166,8 +151,26 @@ select is(
     '2026-07-08T13:00:00+00'::timestamptz
   ) ->> 'allowed')::boolean,
   false,
-  'No preference rows blocks assignment (Off day)'
+  'Fixed choice with no preference rows blocks assignment (Off day)'
 );
+
+update public.org_prefs
+set availability_choice = 'open'
+where id = '1d000000-0000-4000-8000-000000000001';
+
+select is(
+  (private.evaluate_schedule_assignment(
+    '2d000000-0000-4000-8000-000000000002',
+    '2026-07-08T09:00:00+00'::timestamptz,
+    '2026-07-08T13:00:00+00'::timestamptz
+  ) ->> 'allowed')::boolean,
+  true, -- pragma: allowlist secret
+  'Open choice treats missing preference rows as schedulable day'
+);
+
+update public.org_prefs
+set availability_choice = 'fixed'
+where id = '1d000000-0000-4000-8000-000000000001';
 
 select is(
   (public.assign_schedule_with_validation(
@@ -190,6 +193,27 @@ select is(
   false,
   'Assign RPC blocks out-of-window shift'
 );
+
+
+insert into public.time_off_requests (
+  company_id,
+  user_id,
+  start_date,
+  end_date,
+  status,
+  type,
+  reason
+)
+values (
+  '1d000000-0000-4000-8000-000000000001',
+  '2d000000-0000-4000-8000-000000000002',
+  '2026-07-07',
+  '2026-07-07',
+  'pending',
+  'pto',
+  'Pending day off'
+);
+
 
 select is(
   (public.assign_schedule_with_validation(
@@ -245,7 +269,12 @@ select ok(
 );
 
 delete from public.schedule_assignments
-where schedule_id = '3d000000-0000-4000-8000-000000000002';
+where schedule_id in (
+  '3d000000-0000-4000-8000-000000000002',
+  '3d000000-0000-4000-8000-000000000003'
+);
+delete from public.time_off_requests
+where user_id = '2d000000-0000-4000-8000-000000000002';
 
 select is(
   (public.publish_schedules_week_with_validation(

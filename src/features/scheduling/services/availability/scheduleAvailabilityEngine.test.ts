@@ -33,6 +33,19 @@ function isoWeekStart() {
 export function runScheduleAvailabilityEngineTests() {
   const weekStart = isoWeekStart();
 
+  const mondayOpen = buildGridCellPresentation(
+    resolveEmployeeDayWindows({
+      userId: USER,
+      day: dayAtOffset(0),
+      staffAvailability: [],
+      timeOff: [],
+      unavailability: [],
+      availabilityEnforcement: "open",
+    }),
+  );
+  assert.equal(mondayOpen.status, "available");
+  assert.equal(mondayOpen.canAssign, true);
+
   const mondayOff = buildGridCellPresentation(
     resolveEmployeeDayWindows({
       userId: USER,
@@ -40,6 +53,7 @@ export function runScheduleAvailabilityEngineTests() {
       staffAvailability: [],
       timeOff: [],
       unavailability: [],
+      availabilityEnforcement: "fixed",
     }),
   );
   assert.equal(mondayOff.status, "blocked");
@@ -286,6 +300,7 @@ export function runScheduleAvailabilityEngineTests() {
       staffAvailability: [{ ...availability, recurrence: null }],
       timeOff: [],
       unavailability: [],
+      availabilityEnforcement: "fixed",
     }).windows.length,
     0,
   );
