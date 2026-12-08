@@ -25,9 +25,10 @@ const scheduleSchema = z
 const shiftSwapSchema = z
   .object({
     id: z.string(),
+    company_id: z.string().nullable().optional(),
     schedule_id: z.string().nullable(),
-    requestinguser_id: z.string().nullable(),
-    targetuser_id: z.string().nullable(),
+    requesting_user_id: z.string().nullable(),
+    target_user_id: z.string().nullable(),
     swap_type: z.string(),
     status: z.string().nullable(),
     reason: z.string().nullable(),
@@ -35,8 +36,8 @@ const shiftSwapSchema = z
     approved_at: z.string().nullable(),
     created_at: z.string(),
     updated_at: z.string().nullable(),
-    requestinguser: profileSchema.nullable().optional(),
-    targetuser: profileSchema.nullable().optional(),
+    requesting_user: profileSchema.nullable().optional(),
+    target_user: profileSchema.nullable().optional(),
     schedule: scheduleSchema.nullable().optional(),
   })
   .passthrough();
@@ -61,30 +62,41 @@ const timeOffRequestSchema = z
 export type ShiftSwapRecord = z.infer<typeof shiftSwapSchema>;
 export type TimeOffRequestRecord = z.infer<typeof timeOffRequestSchema>;
 
+function normalizeShiftSwapRow(row: ShiftSwapRecord) {
+  return {
+    ...row,
+    requestinguser_id: row.requesting_user_id,
+    targetuser_id: row.target_user_id,
+    requestinguser: row.requesting_user,
+    targetuser: row.target_user,
+  };
+}
+
 export async function fetchShiftSwaps(params: {
   companyId: string;
   limit?: number;
   offset?: number;
 }): Promise<ShiftSwapRecord[]> {
   const { companyId, limit = 50, offset = 0 } = params;
-  let query = supabase
+  const { data, error } = await supabase
     .from("shift_swaps")
     .select(
       `
         *,
-        requestinguser:profiles!shift_swaps_requestinguser_id_fkey(id, first_name, last_name, avatar_url, company_id),
-        targetuser:profiles!shift_swaps_targetuser_id_fkey(id, first_name, last_name, avatar_url, company_id),
-        schedule:schedules(id, company_id, title, start_time, end_time, role)
+        requesting_user:profiles!shift_swaps_requesting_user_id_fkey(id, first_name, last_name, avatar_url, company_id),
+        target_user:profiles!shift_swaps_target_user_id_fkey(id, first_name, last_name, avatar_url, company_id),
+        schedule:schedules!shift_swaps_schedule_id_fkey(id, company_id, title, start_time, end_time, role)
       `,
     )
+    .eq("company_id", companyId)
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
-  query = query.eq("schedule.company_id", companyId);
-
-  const { data, error } = await query;
   if (error) throw error;
-  return z.array(shiftSwapSchema).parse(data ?? []);
+  return z
+    .array(shiftSwapSchema)
+    .parse(data ?? [])
+    .map(normalizeShiftSwapRow);
 }
 
 export async function fetchTimeOffRequests(params: {
@@ -98,7 +110,7 @@ export async function fetchTimeOffRequests(params: {
     .select(
       `
         *,
-        user:profiles(id, first_name, last_name, avatar_url, company_id)
+        user:profiles!time_off_requests_user_id_fkey(id, first_name, last_name, avatar_url, company_id)
       `,
     )
     .eq("company_id", companyId)
@@ -116,7 +128,7 @@ export async function createShiftSwap(params: {
 }): Promise<void> {
   const { error } = await supabase.from("shift_swaps").insert({
     schedule_id: params.scheduleId,
-    requestinguser_id: params.requestingUserId,
+    requesting_user_id: params.requestingUserId,
     swap_type: "swap",
     status: "pending",
     reason: params.reason ?? null,

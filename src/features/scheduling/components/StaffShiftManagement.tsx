@@ -22,7 +22,7 @@ export function StaffShiftManagement() {
         </p>
       </div>
 
-      <Tabs defaultValue="swaps" className="space-y-6">
+      <Tabs defaultValue="timeoff" className="space-y-6">
         <TabsList>
           <TabsTrigger value="swaps" className="flex items-center gap-2">
             <ArrowRightLeft className="h-4 w-4" />

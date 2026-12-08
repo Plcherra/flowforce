@@ -37,12 +37,16 @@ export type ResolvedDayWindows = {
   blockers: GridCellAvailability["blockers"];
 };
 
+export type AvailabilityEnforcementMode = "open" | "fixed";
+
 export type ResolveEmployeeDayWindowsInput = {
   userId: string;
   day: Date;
   staffAvailability: StaffAvailabilityRow[];
   timeOff: TimeOffWithUser[];
   unavailability: UnavailabilityWithUser[];
+  /** When open (or unset), missing availability does not block assignment. */
+  availabilityEnforcement?: AvailabilityEnforcementMode;
 };
 
 function preferenceWindowsForDay(
@@ -112,20 +116,40 @@ function subtractInterval(
   );
 }
 
+function fullScheduleDayWindows() {
+  return [
+    {
+      start: minutesToHHmm(SCHEDULE_DAY_START_MINUTES),
+      end: minutesToHHmm(SCHEDULE_DAY_END_MINUTES),
+    },
+  ];
+}
+
 export function resolveEmployeeDayWindows(
   input: ResolveEmployeeDayWindowsInput,
 ): ResolvedDayWindows {
-  const { userId, day, staffAvailability, timeOff, unavailability } = input;
+  const {
+    userId,
+    day,
+    staffAvailability,
+    timeOff,
+    unavailability,
+    availabilityEnforcement = "open",
+  } = input;
   const blockers: GridCellAvailability["blockers"] = [];
   let windows = preferenceWindowsForDay(userId, day, staffAvailability);
 
   if (windows.length === 0) {
-    blockers.push({
-      kind: "outside_preference",
-      label: "schedule.off",
-      severity: "blocking",
-    });
-    return { windows: [], blockers };
+    if (availabilityEnforcement !== "fixed") {
+      windows = fullScheduleDayWindows();
+    } else {
+      blockers.push({
+        kind: "outside_preference",
+        label: "schedule.off",
+        severity: "blocking",
+      });
+      return { windows: [], blockers };
+    }
   }
 
   for (const request of timeOff) {
@@ -260,9 +284,14 @@ export function evaluateAssignment(params: {
   const reasons: string[] = [];
 
   if (cell.status === "blocked" || !cell.canAssign) {
+    const hintForReason = cell.hint
+      ? (translateAvailabilityHint(cell.hint, (key, options) =>
+          i18n.t(key, options),
+        ) ?? cell.hint)
+      : null;
     reasons.push(
-      cell.hint
-        ? `Employee is unavailable (${cell.hint}).`
+      hintForReason
+        ? `Employee is unavailable (${hintForReason}).`
         : "Employee is unavailable for this day.",
     );
     return { allowed: false, severity: "blocking", reasons };
@@ -314,7 +343,9 @@ export function buildCellAvailabilityMap(params: {
   staffAvailability: StaffAvailabilityRow[];
   timeOff: TimeOffWithUser[];
   unavailability: UnavailabilityWithUser[];
+  availabilityEnforcement?: AvailabilityEnforcementMode;
 }) {
+  const availabilityEnforcement = params.availabilityEnforcement ?? "open";
   const map = new Map<string, Map<string, GridCellAvailability>>();
 
   for (const employeeId of params.employeeIds) {
@@ -326,6 +357,7 @@ export function buildCellAvailabilityMap(params: {
         staffAvailability: params.staffAvailability,
         timeOff: params.timeOff,
         unavailability: params.unavailability,
+        availabilityEnforcement,
       });
       dayMap.set(toIsoDate(day), buildGridCellPresentation(resolved));
     }

@@ -72,7 +72,7 @@ export function MobileWeekBoard({
   );
 
   return (
-    <div className="space-y-4 p-3" data-testid="schedule-mobile-week">
+    <div className="space-y-4 p-3 pb-24" data-testid="schedule-mobile-week">
       {shiftsByDay.map(({ day, shifts: dayShifts }) => (
         <section key={day.toISOString()} className="space-y-2">
           <h3 className="flex items-center justify-between text-sm font-medium text-foreground">

@@ -228,7 +228,7 @@ export function ScheduleWeekDesk({
               type="button"
               aria-label={t("schedule.create")}
               data-testid="add-shift-control"
-              className="above-bottom-icon-nav fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg print:hidden"
+              className="above-bottom-icon-nav fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg print:hidden max-lg:bottom-[calc(var(--bottom-nav-stack,5.85rem)+1rem)]"
             >
               <Plus className="h-6 w-6" />
             </button>

@@ -88,6 +88,7 @@ export interface SchedulingMutations {
     weekEnd: string;
     isPublished: boolean;
     blockingConflictCount?: number;
+    unassignedShiftCount?: number;
   }) => Promise<boolean>;
   approveTimeOff: (requestId: string, notes?: string) => Promise<boolean>;
   upsertVendorEvent: (

@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
+import localizedFormat from "dayjs/plugin/localizedFormat";
+import "dayjs/locale/de";
+import "dayjs/locale/es";
+import "dayjs/locale/fr";
+import "dayjs/locale/it";
+import "dayjs/locale/pt";
 import { AlertCircle, Clock, Lock, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,8 +52,17 @@ import {
   hoursForDayState,
 } from "@/features/availability/utils/dayAvailabilityState";
 import { useTranslation } from "react-i18next";
+dayjs.extend(localizedFormat);
 
-const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAY_LABEL_KEYS = [
+  "schedule.dayMonShort",
+  "schedule.dayTueShort",
+  "schedule.dayWedShort",
+  "schedule.dayThuShort",
+  "schedule.dayFriShort",
+  "schedule.daySatShort",
+  "schedule.daySunShort",
+] as const;
 
 export type AvailabilityGrid = Record<number, number[]>; // 0 = Monday ... 6 = Sunday
 
@@ -105,7 +120,13 @@ export function AvailabilityRequestForm({
   initialRepeats,
   onSaveDirect,
 }: AvailabilityRequestFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const weekStartLabel = useMemo(() => {
+    const localeCode = (i18n.resolvedLanguage || i18n.language || "en")
+      .split("-")[0]
+      ?.toLowerCase();
+    return dayjs(weekStart).locale(localeCode || "en").format("LL");
+  }, [i18n.language, i18n.resolvedLanguage, weekStart]);
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [patterns, setPatterns] = useState<Record<number, RepeatPattern | null>>(
     () => ({ ...(initialRepeats ?? {}) }),
@@ -259,6 +280,14 @@ export function AvailabilityRequestForm({
     );
   }, [lockInfo]);
 
+  const formattedSendWindowStart = useMemo(() => {
+    if (!sendAction?.windowStart) return "";
+    const localeCode = (i18n.resolvedLanguage || i18n.language || "en")
+      .split("-")[0]
+      ?.toLowerCase();
+    return dayjs(sendAction.windowStart).locale(localeCode || "en").format("LL");
+  }, [i18n.language, i18n.resolvedLanguage, sendAction?.windowStart]);
+
   const dayIsEditable = (_dayIndex: number) => true;
 
   const setDayHours = (dayIndex: number, hours: number[]) => {
@@ -334,7 +363,9 @@ export function AvailabilityRequestForm({
     onSuccess: () => {
       toast({
         title: t("literals.availabilitySent"),
-        description: sendAction?.helper,
+        description: formattedSendWindowStart
+          ? t("availability.appliesFrom", { date: formattedSendWindowStart })
+          : sendAction?.helper,
       });
     },
     onError: (error) => {
@@ -401,7 +432,9 @@ export function AvailabilityRequestForm({
       <CardContent className="space-y-4">
         <div className="rounded-lg border border-border">
           <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            <span>{t("literals.weekOf")} {dayjs(weekStart).format("MMM D, YYYY")}</span>
+            <span>
+              {t("literals.weekOf")} {weekStartLabel}
+            </span>
           </div>
           {availabilityIsOpen ? (
             <div className="space-y-2 p-4" data-testid="availability-open-notice">
@@ -417,7 +450,8 @@ export function AvailabilityRequestForm({
               {t("availability.dayStateLegend")}
             </p>
             <div className="space-y-2" data-testid="availability-weekday-rows">
-            {DAY_LABELS.map((label, dayIndex) => {
+            {DAY_LABEL_KEYS.map((dayLabelKey, dayIndex) => {
+              const label = t(dayLabelKey);
               const hours = editingGrid[dayIndex] ?? [];
               const state = dayAvailabilityState(hours);
               const range =
@@ -545,8 +579,10 @@ export function AvailabilityRequestForm({
             {availabilityIsOpen
               ? t("literals.openAvailabilityDoesNotRequireTheWeekdayGrid")
               : sendAction
-                ? t("availability.appliesFrom", { date: sendAction.windowStart })
-                : null}
+                ? t("availability.appliesFrom", {
+                    date: formattedSendWindowStart || sendAction.windowStart,
+                  })
+                : t("schedule.configureAvailabilityWindowFirst")}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {availabilityIsOpen ? null : (

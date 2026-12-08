@@ -32,6 +32,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { differenceInMinutes } from "date-fns";
 import { templateShiftWindow } from "@/features/scheduling/utils/templateShiftWindow";
+import { shiftTimeRangeInvalid } from "@/features/scheduling/utils/shiftTimeValidation";
 import { useShiftTemplates } from "@/features/scheduling/hooks/useShiftTemplates";
 import { DetailsTab } from "./shift-wizard/DetailsTab";
 import { UsersTab } from "./shift-wizard/UsersTab";
@@ -121,7 +122,9 @@ export function ShiftWizardDialog({
   const [formData, setFormData] = useState<ShiftWizardFormData>(() =>
     createDefaultFormState(selectedDate),
   );
-  const [loading, setLoading] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"draft" | "publish" | null>(
+    null,
+  );
   const wasOpenRef = useRef(false);
   const { toast } = useToast();
 
@@ -354,43 +357,74 @@ export function ShiftWizardDialog({
     return errors;
   };
 
-  const handleAssignUsers = async (shiftId: string) => {
-    if (!assign) return;
+  const handleAssignUsers = async (
+    shiftId: string,
+  ): Promise<{ failed: boolean; assignedCount: number }> => {
+    if (!assign) return { failed: false, assignedCount: 0 };
     const assignments = formData.assignedusers ?? [];
-    if (assignments.length === 0) return;
+    if (assignments.length === 0) return { failed: false, assignedCount: 0 };
 
-    const errors: string[] = [];
+    let assignedCount = 0;
+    let failed = false;
     for (const userId of assignments) {
       try {
-        const success = await assign(shiftId, userId);
+        const success = await assign(shiftId, userId, "assigned", {
+          silent: true,
+          refresh: false,
+        });
         if (!success) {
-          errors.push(`Failed to assign user ${userId}`);
+          failed = true;
+        } else {
+          assignedCount += 1;
         }
       } catch (err) {
+        failed = true;
         const errorMessage =
           err instanceof Error ? err.message : t("literals.failedToAssignUserToShift");
         logger.error("Failed to assign user to shift", {
           error: err,
           tags: ["error"],
         });
-        errors.push(errorMessage);
+        toast({
+          title: t("schedule.assignmentError"),
+          description: errorMessage,
+          variant: "destructive",
+        });
       }
     }
 
-    if (errors.length > 0) {
-      // Note: Individual assignment errors are already shown via toast in the assign function
-      // This is just a summary if multiple assignments fail
+    if (failed) {
       logger.warn("Some user assignments failed", {
-        context: { errors },
+        context: { shiftId, assignedCount, requested: assignments.length },
         tags: ["warning"],
       });
     }
+    return { failed, assignedCount };
   };
 
   const handleSave = async (publish: boolean) => {
     if (!createSchedule) return;
 
-    setLoading(true);
+    const title = formData.title.trim();
+    if (!title) {
+      toast({
+        title: t("schedule.shiftCreationFailed"),
+        description: t("schedule.shiftTitleRequired"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.is_all_day && shiftTimeRangeInvalid(formData.start_time, formData.end_time)) {
+      toast({
+        title: t("schedule.shiftCreationFailed"),
+        description: t("schedule.shiftEndBeforeStart"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setPendingAction(publish ? "publish" : "draft");
     try {
       const { start, end } = getShiftWindow();
 
@@ -425,50 +459,62 @@ export function ShiftWizardDialog({
       } satisfies Parameters<typeof createSchedule>[0];
 
       const created = await createSchedule(payload, { silent: true });
-      if (created) {
-        await handleAssignUsers(created.id);
-        const taskErrors = await persistShiftTasks(created.id, end);
+      if (!created) return;
 
-        if (companyId && weekRange?.start && weekRange?.end) {
-          await Promise.all([
-            queryClient.invalidateQueries({
-              queryKey: queryKeys.shifts(
-                companyId,
-                weekRange.start,
-                weekRange.end,
-              ),
-            }),
-            queryClient.invalidateQueries({
-              queryKey: queryKeys.assignments(
-                companyId,
-                weekRange.start,
-                weekRange.end,
-              ),
-            }),
-          ]);
-        }
+      const assignmentResult = await handleAssignUsers(created.id);
+      const taskErrors = await persistShiftTasks(created.id, end);
 
-        await refetchAll();
-        onOpenChange?.(false);
-        resetForm();
-
-        const title = formData.title || t("schedule.shiftSingular");
-        const savedKey = publish
-          ? formData.tasks.length > 0
-            ? "schedule.shiftCreatedTasksPublished"
-            : "schedule.shiftCreatedPublished"
-          : formData.tasks.length > 0
-            ? "schedule.shiftCreatedTasksDraft"
-            : "schedule.shiftCreatedDraft";
-        toast({
-          title:
-            taskErrors.length > 0
-              ? t("schedule.shiftCreatedTasksFailed")
-              : t("schedule.shiftCreated"),
-          description: taskErrors.length > 0 ? taskErrors[0] : t(savedKey, { title }),
-          variant: taskErrors.length > 0 ? "destructive" : "default",
-        });
+      if (companyId && weekRange?.start && weekRange?.end) {
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.shifts(
+              companyId,
+              weekRange.start,
+              weekRange.end,
+            ),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.assignments(
+              companyId,
+              weekRange.start,
+              weekRange.end,
+            ),
+          }),
+        ]);
       }
+
+      await refetchAll();
+
+      if (assignmentResult.failed) {
+        toast({
+          title: t("schedule.shiftSavedAssignmentsIncomplete"),
+          description: t("schedule.shiftSavedAssignmentsIncompleteHelp"),
+          variant: "destructive",
+        });
+        setActiveTab("users");
+        return;
+      }
+
+      onOpenChange?.(false);
+      resetForm();
+
+      const shiftTitle = title || t("schedule.shiftSingular");
+      const savedKey = publish
+        ? formData.tasks.length > 0
+          ? "schedule.shiftCreatedTasksPublished"
+          : "schedule.shiftCreatedPublished"
+        : formData.tasks.length > 0
+          ? "schedule.shiftCreatedTasksDraft"
+          : "schedule.shiftCreatedDraft";
+      toast({
+        title:
+          taskErrors.length > 0
+            ? t("schedule.shiftCreatedTasksFailed")
+            : t("schedule.shiftCreated"),
+        description:
+          taskErrors.length > 0 ? taskErrors[0] : t(savedKey, { title: shiftTitle }),
+        variant: taskErrors.length > 0 ? "destructive" : "default",
+      });
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : t("schedule.failedToCreateShift");
@@ -479,7 +525,7 @@ export function ShiftWizardDialog({
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setPendingAction(null);
     }
   };
 
@@ -680,13 +726,20 @@ export function ShiftWizardDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={loading || isFallbackData}
+                  disabled={Boolean(pendingAction) || isFallbackData || !formData.title.trim()}
                   onClick={() => handleSave(false)}
                 >
-                  {loading ? t("schedule.saving") : t("schedule.saveDraft")}
+                  {pendingAction === "draft"
+                    ? t("schedule.saving")
+                    : t("schedule.saveDraft")}
                 </Button>
-                <Button type="submit" disabled={loading || isFallbackData}>
-                  {loading ? t("schedule.publishing") : t("schedule.publishShift")}
+                <Button
+                  type="submit"
+                  disabled={Boolean(pendingAction) || isFallbackData || !formData.title.trim()}
+                >
+                  {pendingAction === "publish"
+                    ? t("schedule.publishing")
+                    : t("schedule.publishShift")}
                 </Button>
               </div>
             </div>
