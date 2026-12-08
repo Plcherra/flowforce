@@ -162,7 +162,7 @@ export function runShiftLaunchTests() {
   );
   assert.equal(
     translateScheduleReason("Employee is unavailable (Off).", t),
-    "schedule.employeeUnavailableHint:Off",
+    "schedule.employeeUnavailableHint:schedule.off",
   );
   assert.equal(translateScheduleReason("Custom rule", t), "Custom rule");
 }

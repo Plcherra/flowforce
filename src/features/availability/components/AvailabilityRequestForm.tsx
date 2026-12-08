@@ -46,8 +46,12 @@ import {
   hoursForDayState,
 } from "@/features/availability/utils/dayAvailabilityState";
 import { useTranslation } from "react-i18next";
-
-const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+import { useAvailabilityWeekFormatting } from "@/features/availability/hooks/useAvailabilityWeekFormatting";
+import {
+  availabilityEditorForPattern,
+  cloneAvailabilityGrid,
+  hashAvailabilityGrid,
+} from "@/features/availability/utils/availabilityRequestFormUtils";
 
 export type AvailabilityGrid = Record<number, number[]>; // 0 = Monday ... 6 = Sunday
 
@@ -75,28 +79,6 @@ interface LockInfo {
   postingWeekday: number | null;
 }
 
-const hashGrid = (grid: AvailabilityGrid) =>
-  JSON.stringify(grid, Object.keys(grid).sort());
-
-const cloneGrid = (grid: AvailabilityGrid): AvailabilityGrid => {
-  const next: AvailabilityGrid = {};
-  Object.entries(grid).forEach(([day, hours]) => {
-    next[Number(day)] = [...(hours ?? [])];
-  });
-  return next;
-};
-
-const editorForPattern = (
-  weekStart: string,
-  day: number,
-  pattern: RepeatPattern | null,
-): RepeatEditorValue => ({
-  choice: choiceFromPattern(pattern),
-  interval: pattern ? String(pattern.interval) : "1",
-  unit: pattern?.unit ?? "days",
-  anchor: pattern?.anchor ?? availabilityAnchorDate(weekStart, day) ?? weekStart,
-});
-
 export function AvailabilityRequestForm({
   orgId,
   employeeId,
@@ -106,17 +88,19 @@ export function AvailabilityRequestForm({
   onSaveDirect,
 }: AvailabilityRequestFormProps) {
   const { t } = useTranslation();
+  const { weekStartLabel, formatLocalizedDate, weekdayLabels } =
+    useAvailabilityWeekFormatting(weekStart);
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [patterns, setPatterns] = useState<Record<number, RepeatPattern | null>>(
     () => ({ ...(initialRepeats ?? {}) }),
   );
   const [editor, setEditor] = useState<RepeatEditorValue>(() =>
-    editorForPattern(weekStart, 0, null),
+    availabilityEditorForPattern(weekStart, 0, null),
   );
   const { toast } = useToast();
 
   const [editingGrid, setEditingGrid] = useState<AvailabilityGrid>(() =>
-    cloneGrid(initialAvailability),
+    cloneAvailabilityGrid(initialAvailability),
   );
 
   const { data: lockInfo, isLoading: _lockInfoLoading, error: _lockInfoError } = useQuery<LockInfo>({
@@ -259,19 +243,23 @@ export function AvailabilityRequestForm({
     );
   }, [lockInfo]);
 
+  const formattedSendWindowStart = sendAction?.windowStart
+    ? formatLocalizedDate(sendAction.windowStart)
+    : "";
+
   const dayIsEditable = (_dayIndex: number) => true;
 
   const setDayHours = (dayIndex: number, hours: number[]) => {
     if (!dayIsEditable(dayIndex)) return;
     setEditingGrid((prev) => {
-      const next = cloneGrid(prev);
+      const next = cloneAvailabilityGrid(prev);
       next[dayIndex] = hours;
       return next;
     });
   };
 
   const hasChanges = useMemo(
-    () => hashGrid(editingGrid) !== hashGrid(initialAvailability),
+    () => hashAvailabilityGrid(editingGrid) !== hashAvailabilityGrid(initialAvailability),
     [editingGrid, initialAvailability],
   );
   const repeatDirty = useMemo(
@@ -303,7 +291,7 @@ export function AvailabilityRequestForm({
     );
     if (!checked) return;
     if (editor.choice === "none") {
-      setEditor(editorForPattern(weekStart, day, patterns[day] ?? null));
+      setEditor(availabilityEditorForPattern(weekStart, day, patterns[day] ?? null));
       return;
     }
     setPatterns((current) =>
@@ -334,7 +322,9 @@ export function AvailabilityRequestForm({
     onSuccess: () => {
       toast({
         title: t("literals.availabilitySent"),
-        description: sendAction?.helper,
+        description: formattedSendWindowStart
+          ? t("availability.appliesFrom", { date: formattedSendWindowStart })
+          : sendAction?.helper,
       });
     },
     onError: (error) => {
@@ -401,7 +391,9 @@ export function AvailabilityRequestForm({
       <CardContent className="space-y-4">
         <div className="rounded-lg border border-border">
           <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            <span>{t("literals.weekOf")} {dayjs(weekStart).format("MMM D, YYYY")}</span>
+            <span>
+              {t("literals.weekOf")} {weekStartLabel}
+            </span>
           </div>
           {availabilityIsOpen ? (
             <div className="space-y-2 p-4" data-testid="availability-open-notice">
@@ -417,7 +409,7 @@ export function AvailabilityRequestForm({
               {t("availability.dayStateLegend")}
             </p>
             <div className="space-y-2" data-testid="availability-weekday-rows">
-            {DAY_LABELS.map((label, dayIndex) => {
+            {weekdayLabels.map((label, dayIndex) => {
               const hours = editingGrid[dayIndex] ?? [];
               const state = dayAvailabilityState(hours);
               const range =
@@ -545,8 +537,10 @@ export function AvailabilityRequestForm({
             {availabilityIsOpen
               ? t("literals.openAvailabilityDoesNotRequireTheWeekdayGrid")
               : sendAction
-                ? t("availability.appliesFrom", { date: sendAction.windowStart })
-                : null}
+                ? t("availability.appliesFrom", {
+                    date: formattedSendWindowStart || sendAction.windowStart,
+                  })
+                : t("schedule.configureAvailabilityWindowFirst")}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {availabilityIsOpen ? null : (
@@ -554,10 +548,10 @@ export function AvailabilityRequestForm({
             <Button
               variant="outline"
               onClick={() => {
-                setEditingGrid(cloneGrid(initialAvailability));
+                setEditingGrid(cloneAvailabilityGrid(initialAvailability));
                 setPatterns({ ...(initialRepeats ?? {}) });
                 setSelectedDays([]);
-                setEditor(editorForPattern(weekStart, 0, null));
+                setEditor(availabilityEditorForPattern(weekStart, 0, null));
               }}
               disabled={!hasChanges && !repeatDirty}
             >{t("forms.reset")}</Button>

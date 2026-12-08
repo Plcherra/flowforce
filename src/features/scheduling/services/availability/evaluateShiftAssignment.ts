@@ -7,6 +7,7 @@ import {
   buildGridCellPresentation,
   evaluateAssignment,
   resolveEmployeeDayWindows,
+  type AvailabilityEnforcementMode,
 } from "@/features/scheduling/services/availability/scheduleAvailabilityEngine";
 import type { AssignmentValidationResult } from "@/types/platform";
 
@@ -17,6 +18,7 @@ export function evaluateShiftAssignment(input: {
   staffAvailability: StaffAvailabilityRow[];
   timeOff: TimeOffWithUser[];
   unavailability: UnavailabilityWithUser[];
+  availabilityEnforcement?: AvailabilityEnforcementMode;
 }): AssignmentValidationResult {
   const resolved = resolveEmployeeDayWindows({
     userId: input.userId,
@@ -24,6 +26,7 @@ export function evaluateShiftAssignment(input: {
     staffAvailability: input.staffAvailability,
     timeOff: input.timeOff,
     unavailability: input.unavailability,
+    availabilityEnforcement: input.availabilityEnforcement ?? "fixed",
   });
   const cell = buildGridCellPresentation(resolved);
   return evaluateAssignment({

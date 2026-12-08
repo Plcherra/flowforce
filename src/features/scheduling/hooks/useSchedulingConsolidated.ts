@@ -269,28 +269,29 @@ export function useSchedulingConsolidated(
           status,
           user?.id ?? null,
         );
+
+        setShifts((current) =>
+          current.map((shift) => {
+            if (shift.id !== shiftId) return shift;
+            if (shift.assignments?.some((row) => row.user_id === userId)) {
+              return shift;
+            }
+            return {
+              ...shift,
+              assignments: [
+                ...(shift.assignments ?? []),
+                {
+                  schedule_id: shiftId,
+                  user_id: userId,
+                  status,
+                } as AssignmentWithUser,
+              ],
+            };
+          }),
+        );
+
         if (options?.refresh !== false) {
           await refetchAll();
-        } else {
-          setShifts((current) =>
-            current.map((shift) => {
-              if (shift.id !== shiftId) return shift;
-              if (shift.assignments?.some((row) => row.user_id === userId)) {
-                return shift;
-              }
-              return {
-                ...shift,
-                assignments: [
-                  ...(shift.assignments ?? []),
-                  {
-                    schedule_id: shiftId,
-                    user_id: userId,
-                    status,
-                  } as AssignmentWithUser,
-                ],
-              };
-            }),
-          );
         }
         if (
           !options?.silent &&

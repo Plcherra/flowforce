@@ -19,7 +19,7 @@ import {
 } from "@/features/scheduling/components/ShiftWizardDialog";
 import { WeekTemplateDialog } from "@/features/scheduling/components/WeekTemplateDialog";
 import { ImportShiftsDialog } from "@/features/scheduling/components/ImportShiftsDialog";
-import { ScheduleEmptyState } from "@/features/scheduling/components/ScheduleEmptyState";
+import { ScheduleWeekEmptyBanner } from "@/features/scheduling/components/ScheduleWeekEmptyBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
@@ -298,6 +298,17 @@ export function DragDropScheduleCalendar({
 
   const isWeekEmpty = weekSchedules.length === 0;
 
+  const emptyWeekBanner = isWeekEmpty ? (
+    <ScheduleWeekEmptyBanner
+      hasLocationFilter={Boolean(locationFilter)}
+      readOnly={readOnly}
+      boardLocked={boardLocked}
+      editsLocked={editsLocked}
+      onSuggestFills={onSuggestFills}
+      onOpenPanel={onOpenPanel}
+    />
+  ) : null;
+
   return (
     <ShiftCardLabelProvider>
     <div className="flex min-h-0 flex-1 flex-col">
@@ -342,25 +353,14 @@ export function DragDropScheduleCalendar({
             onToggleSmartFill={onToggleSmartFill}
           />
 
-          {isWeekEmpty ? (
-            <ScheduleEmptyState
-              variant="banner"
-              view="week"
-              hasLocationFilter={Boolean(locationFilter)}
-              readOnly={readOnly}
-              unavailable={boardLocked}
-              onSuggestFills={editsLocked ? undefined : onSuggestFills}
-              onOpenAvailability={
-                onOpenPanel ? () => onOpenPanel("availability") : undefined
-              }
-            />
-          ) : null}
+          {!isPhone ? emptyWeekBanner : null}
 
           <div
             ref={gridScrollRef}
             data-testid="schedule-grid-scroll"
             className="min-h-0 flex-1 overflow-auto"
           >
+            {isPhone ? emptyWeekBanner : null}
             {isPhone ? (
               <MobileWeekBoard
                 weekDays={weekDays}

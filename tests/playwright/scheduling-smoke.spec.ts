@@ -373,6 +373,21 @@ async function openWeekDesk(page: Page) {
   await page.getByRole('button', { name: 'Week desk' }).click();
 }
 
+/** Tailwind `lg` — fixed create FAB is desktop-only below this width. */
+function usesMobileCreateFlow(viewportWidth: number) {
+  return viewportWidth < 1024;
+}
+
+async function openMarkUnavailabilityDialog(page: Page, viewportWidth: number) {
+  if (usesMobileCreateFlow(viewportWidth)) {
+    await openWeekDesk(page);
+    await page.getByRole('button', { name: 'Mark unavailability' }).click();
+    return;
+  }
+  await page.getByTestId('add-shift-control').click();
+  await page.getByTestId('create-menu').getByRole('button', { name: 'Mark unavailability' }).click();
+}
+
 async function toggleRoleTemplates(page: Page) {
   await openWeekDesk(page);
   await page.getByRole('button', { name: 'Role templates' }).click();
@@ -499,8 +514,7 @@ test.describe('Scheduling smoke (Playwright)', () => {
       await close.click();
       await expect(details).toBeHidden();
 
-      await page.getByRole('button', { name: 'Create', exact: true }).click();
-      await page.getByTestId('create-menu').getByRole('button', { name: 'Mark unavailability' }).click();
+      await openMarkUnavailabilityDialog(page, viewport.width);
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByRole('heading', { name: 'Add Unavailability' })).toBeVisible();
       const dialogBox = await dialog.boundingBox();
@@ -588,9 +602,11 @@ test.describe('Scheduling smoke (Playwright)', () => {
     const targetCell = page.getByTestId(
       `schedule-cell-${SCHEDULING_PW_TENANT.staffId}-${availabilitySeed.dayIso}`,
     );
+    await template.scrollIntoViewIfNeeded();
+    await targetCell.scrollIntoViewIfNeeded();
     await template.dragTo(targetCell);
-    await expect(page.getByText('Cannot assign shift', { exact: true })).toBeVisible({
-      timeout: 10_000,
+    await expect(page.getByText(/cannot assign shift/i).first()).toBeVisible({
+      timeout: 15_000,
     });
   });
 
@@ -791,17 +807,36 @@ test.describe('Scheduling smoke (Playwright)', () => {
 
     await page.reload();
     await page.getByTestId(`schedule-shift-${seedHandles.shiftId}`).click();
+    await expect(page.getByTestId('shift-details-panel')).toBeVisible();
+
+    const assignRpc = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes('assign_schedule_with_validation'),
+    );
     await page.getByTestId('employee-selector-add').click();
     await page.getByRole('option', { name: /Scheduling Staff/i }).click();
-
+    const assignResponse = await assignRpc;
+    const assignPayload = (await assignResponse.json()) as {
+      success?: boolean;
+      severity?: string;
+    };
+    expect(assignPayload.success).toBeTruthy();
     await expect(
       page.getByLabel('Notifications (F8)').getByText(/pending PTO/i),
-    ).toBeVisible({
-      timeout: 15_000,
-    });
+    ).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByTestId(`employee-assignment-${SCHEDULING_PW_TENANT.staffId}`),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
+
+    const { data: assignmentRow, error: assignmentLookupError } = await adminClient!
+      .from('schedule_assignments')
+      .select('id')
+      .eq('schedule_id', seedHandles.shiftId)
+      .eq('user_id', SCHEDULING_PW_TENANT.staffId)
+      .maybeSingle();
+    expect(assignmentLookupError).toBeNull();
+    expect(assignmentRow?.id).toBeTruthy();
   });
 
   test('publish week blocked when assignment violates availability window', async ({

@@ -153,6 +153,7 @@ export function useWeekMutations({
       weekEnd: string;
       isPublished: boolean;
       blockingConflictCount?: number;
+      unassignedShiftCount?: number;
     }) => {
       if (isUsingFallbackData) {
         showReadOnlyNotice();
@@ -190,9 +191,19 @@ export function useWeekMutations({
           return false;
         }
         await refetchAll();
-        toast({
-          title: params.isPublished ? t("literals.weekPublished") : t("literals.weekUnpublished"),
-        });
+        const unassigned = params.unassignedShiftCount ?? 0;
+        if (params.isPublished && unassigned > 0) {
+          toast({
+            title: t("literals.weekPublished"),
+            description: t("schedule.publishWeekUnassignedWarning", {
+              count: unassigned,
+            }),
+          });
+        } else {
+          toast({
+            title: params.isPublished ? t("literals.weekPublished") : t("literals.weekUnpublished"),
+          });
+        }
         return true;
       } catch (err) {
         const message =

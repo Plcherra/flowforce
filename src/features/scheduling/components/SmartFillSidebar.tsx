@@ -15,8 +15,16 @@ import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScheduling } from "@/contexts/SchedulingContext";
+import { useQuery } from "@tanstack/react-query";
+import { useProfile } from "@/hooks/useProfile";
 import { useCopilotScheduler } from "@/features/scheduling/hooks/useCopilotScheduler";
-import type { ScheduleSummary } from "@/features/scheduling/hooks/copilotSchedulerTypes";
+import { listCoverageTemplates } from "@/features/scheduling/repositories/copilotRepository";
+import {
+  SmartFillCompactStatus,
+  SmartFillMetricPill,
+  SmartFillSectionHeader,
+  SmartFillSummaryList,
+} from "@/features/scheduling/components/SmartFillSidebarParts";
 import { buildScheduleReadinessSummary } from "@/features/scheduling/utils/scheduleReadiness";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -46,8 +54,20 @@ export function SmartFillSidebar({
   onOpenChange,
 }: SmartFillSidebarProps) {
   const { t } = useTranslation();
+  const { profile } = useProfile();
+  const companyId = profile?.companyId ?? null;
   const { shifts, timeOff, unavailability, staffAvailability, weekRange, refetchAll } =
     useScheduling();
+  const coverageTemplateCountQuery = useQuery({
+    queryKey: ["coverage-template-count", companyId, locationFilter ?? ""],
+    enabled: Boolean(companyId),
+    queryFn: async () => {
+      const rows = await listCoverageTemplates(companyId!, locationFilter);
+      return rows.length;
+    },
+    staleTime: 60_000,
+  });
+  const coverageTemplateCount = coverageTemplateCountQuery.data ?? 0;
   const [expanded, setExpanded] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -151,8 +171,10 @@ export function SmartFillSidebar({
         </div>
 
         {!isExpanded ? (
-          <CompactStatus
+          <SmartFillCompactStatus
             needsAttention={needsAttention}
+            shiftCount={readiness.shiftCount}
+            coverageTemplateCount={coverageTemplateCount}
             unassignedCount={readiness.unassignedCount}
             understaffedCount={readiness.understaffedCount}
             loading={scheduler.loading}
@@ -160,11 +182,11 @@ export function SmartFillSidebar({
           />
         ) : (
           <div className="grid grid-cols-2 gap-2 text-center">
-            <MetricPill label={t("schedule.suggestedShifts")} value={draftCount} />
-            <MetricPill
+            <SmartFillMetricPill label={t("schedule.suggestedShifts")} value={draftCount} />
+            <SmartFillMetricPill
               label={t("schedule.coverageGaps")}
               value={coverageCount}
-              tone={coverageCount > 0 ? "warning" : "success"}
+              tone={coverageCount > 0 ? "caution" : "success"}
             />
           </div>
         )}
@@ -188,14 +210,14 @@ export function SmartFillSidebar({
                   <Skeleton className="h-6 w-2/3" />
                 </div>
               ) : (
-                <SummaryList summary={scheduler.summary} />
+                <SmartFillSummaryList summary={scheduler.summary} />
               )}
             </div>
 
             <Separator />
 
             <ScrollArea className="max-h-72 px-4 pb-4">
-              <SectionHeader
+              <SmartFillSectionHeader
                 icon={<Sparkles className="h-4 w-4 text-primary" />}
                 title={t("schedule.suggestedDraftShifts")}
               />
@@ -237,7 +259,7 @@ export function SmartFillSidebar({
               {coverageCount > 0 ? (
                 <>
                   <Separator className="my-4" />
-                  <SectionHeader
+                  <SmartFillSectionHeader
                     icon={<AlertTriangle className="h-4 w-4 text-warning" />}
                     title={t("schedule.remainingGaps")}
                   />
@@ -341,134 +363,6 @@ export function SmartFillSidebar({
     >
       {sidebarBody}
     </Card>
-  );
-}
-
-function CompactStatus({
-  needsAttention,
-  unassignedCount,
-  understaffedCount,
-  loading,
-  onSuggestFills,
-}: {
-  needsAttention: number;
-  unassignedCount: number;
-  understaffedCount: number;
-  loading: boolean;
-  onSuggestFills: () => void;
-}) {
-  const { t } = useTranslation();
-  const statusMessage =
-    needsAttention > 0
-      ? t("schedule.shiftsNeedCoverage", { count: needsAttention })
-      : t("schedule.weekLooksCovered");
-
-  return (
-    <div className="space-y-2 rounded-lg border border-dashed border-border/70 p-2.5">
-      <p
-        className={cn(
-          "text-sm",
-          needsAttention > 0
-            ? "font-medium text-warning-foreground"
-            : "text-muted-foreground",
-        )}
-      >
-        {statusMessage}
-      </p>
-      {(unassignedCount > 0 || understaffedCount > 0) && (
-        <p className="text-xs text-muted-foreground">
-          {unassignedCount > 0 ? t("literals.unassigned2", { unassignedCount: unassignedCount }) : null}
-          {unassignedCount > 0 && understaffedCount > 0 ? " · " : null}
-          {understaffedCount > 0 ? t("literals.understaffed", { understaffedCount: understaffedCount }) : null}
-        </p>
-      )}
-      <Button
-        size="sm"
-        className="w-full"
-        onClick={onSuggestFills}
-        disabled={loading}
-      >
-        <Sparkles className="mr-2 h-4 w-4" />
-        {loading ? t("literals.buildingSuggestions") : t("literals.suggestFills")}
-      </Button>
-    </div>
-  );
-}
-
-function MetricPill({
-  label,
-  value,
-  tone = "default",
-}: {
-  label: string;
-  value: number;
-  tone?: "default" | "warning" | "success";
-}) {
-  const toneClass =
-    tone === "warning"
-      ? "text-warning"
-      : tone === "success"
-        ? "text-success"
-        : "text-foreground";
-
-  return (
-    <div className="rounded-lg border border-border/70 px-2 py-2">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <p className={`text-lg font-semibold ${toneClass}`}>{value}</p>
-    </div>
-  );
-}
-
-function SectionHeader({
-  icon,
-  title,
-}: {
-  icon: React.ReactNode;
-  title: string;
-}) {
-  return (
-    <div className="mb-2 flex items-center gap-2">
-      {icon}
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </h3>
-    </div>
-  );
-}
-
-function SummaryList({ summary }: { summary: ScheduleSummary }) {
-  const { t } = useTranslation();
-  const employeeEntries = Object.entries(summary.hoursByEmployee)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 4);
-
-  return (
-    <div className="space-y-3 text-sm">
-      <div className="flex items-center justify-between">
-        <span className="text-muted-foreground">{t("schedule.suggestedHours")}</span>
-        <span className="font-medium">{summary.totalHours.toFixed(1)} {t("literals.hrs")}</span>
-      </div>
-      {employeeEntries.length > 0 ? (
-        <div className="space-y-2">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            {t("schedule.staffLoadInclCurrentWeek")}
-          </p>
-          <ul className="space-y-1">
-            {employeeEntries.map(([employeeId, hours]) => (
-              <li
-                key={employeeId}
-                className="flex items-center justify-between text-xs text-muted-foreground"
-              >
-                <span>{t("literals.employee")} {employeeId.slice(0, 6)}</span>
-                <span className="text-foreground">{hours.toFixed(1)} {t("literals.hrs")}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
   );
 }
 
