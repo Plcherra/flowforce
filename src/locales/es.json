@@ -3144,6 +3144,8 @@
     "unnamedPerson": "Sin nombre",
     "noSavedShiftTemplates": "Aún no hay plantillas de turno guardadas. Guarda una desde un turno y aparecerá aquí.",
     "weekLooksCovered": "Esta semana está cubierta.",
+    "smartFillNoCoverageTargets": "No hay turnos esta semana y aún no hay objetivos de cobertura. Añade plantillas de cobertura para generar un horario con Smart Fill.",
+    "smartFillNoShiftsThisWeek": "No hay turnos esta semana. Ejecuta Smart Fill para generar turnos desde tus plantillas de cobertura.",
     "shiftsNeedCoverage": "{{count}} turnos necesitan cobertura",
     "shiftsNeedCoverage_one": "{{count}} turno necesita cobertura",
     "shiftsNeedCoverage_other": "{{count}} turnos necesitan cobertura",

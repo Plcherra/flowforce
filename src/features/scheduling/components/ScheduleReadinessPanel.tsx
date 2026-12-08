@@ -69,7 +69,7 @@ function ReadinessPill({
 }) {
   const styles = toneStyles[item.tone];
   const className = cn(
-    "inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-xs transition hover:border-primary/40 hover:bg-muted/35 focus:outline-none focus:ring-2 focus:ring-ring",
+    "inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-xs transition hover:border-primary/40 hover:bg-muted/35 focus:outline-none focus:ring-2 focus:ring-ring max-sm:px-1.5 max-sm:text-[11px]",
     styles.pill,
   );
 
@@ -181,7 +181,8 @@ function StaffReadinessPanel({
       aria-label={t("schedule.myScheduleSummary")}
       data-testid="schedule-readiness-bar"
     >
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-col gap-1.5 max-sm:gap-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
           {t("schedule.thisWeek")}
         </span>
@@ -192,21 +193,22 @@ function StaffReadinessPanel({
           </Badge>
         )}
 
-        {loading ? (
-          <PillSkeleton count={4} />
-        ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-            {items.map((item) => (
-              <ReadinessPill key={item.id} item={item} onAction={onAction} />
-            ))}
-          </div>
-        )}
-
         <ScheduleMoreMenu
           role={role}
           onAction={onAction}
           onOpenAvailability={onOpenAvailability}
         />
+        </div>
+
+        {loading ? (
+          <PillSkeleton count={4} />
+        ) : (
+          <div className="flex min-w-0 w-full flex-wrap gap-1.5 sm:flex-1 sm:overflow-x-auto sm:flex-nowrap sm:items-center">
+            {items.map((item) => (
+              <ReadinessPill key={item.id} item={item} onAction={onAction} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -316,7 +318,8 @@ function ManagerReadinessPanel({
       aria-label={t("schedule.scheduleReadiness")}
       data-testid="schedule-readiness-bar"
     >
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-col gap-1.5 max-sm:gap-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
           {t("schedule.readiness")}
         </span>
@@ -349,22 +352,23 @@ function ManagerReadinessPanel({
           </Badge>
         )}
 
-        {loading ? (
-          <PillSkeleton count={6} />
-        ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-            {items.map((item) => (
-              <ReadinessPill key={item.id} item={item} onAction={onAction} />
-            ))}
-          </div>
-        )}
-
         <ScheduleMoreMenu
           role={role}
           conflicts={summary.conflicts}
           onAction={onAction}
           onOpenAvailability={onOpenAvailability}
         />
+        </div>
+
+        {loading ? (
+          <PillSkeleton count={6} />
+        ) : (
+          <div className="flex min-w-0 w-full flex-wrap gap-1.5 sm:flex-1 sm:overflow-x-auto sm:flex-nowrap sm:items-center">
+            {items.map((item) => (
+              <ReadinessPill key={item.id} item={item} onAction={onAction} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

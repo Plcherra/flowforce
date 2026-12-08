@@ -3144,6 +3144,8 @@
     "unnamedPerson": "Senza nome",
     "noSavedShiftTemplates": "Non ci sono ancora modelli di turno salvati. Salvane uno da un turno e comparirà qui.",
     "weekLooksCovered": "Questa settimana è coperta.",
+    "smartFillNoCoverageTargets": "Nessun turno questa settimana e nessun obiettivo di copertura impostato. Aggiungi modelli di copertura per abbozzare un piano con Smart Fill.",
+    "smartFillNoShiftsThisWeek": "Nessun turno questa settimana. Esegui Smart Fill per abbozzare turni dai tuoi modelli di copertura.",
     "shiftsNeedCoverage": "{{count}} turni hanno bisogno di copertura",
     "shiftsNeedCoverage_one": "{{count}} turno ha bisogno di copertura",
     "shiftsNeedCoverage_other": "{{count}} turni hanno bisogno di copertura",

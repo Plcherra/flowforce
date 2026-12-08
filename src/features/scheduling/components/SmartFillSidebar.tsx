@@ -15,7 +15,10 @@ import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScheduling } from "@/contexts/SchedulingContext";
+import { useQuery } from "@tanstack/react-query";
+import { useProfile } from "@/hooks/useProfile";
 import { useCopilotScheduler } from "@/features/scheduling/hooks/useCopilotScheduler";
+import { listCoverageTemplates } from "@/features/scheduling/repositories/copilotRepository";
 import type { ScheduleSummary } from "@/features/scheduling/hooks/copilotSchedulerTypes";
 import { buildScheduleReadinessSummary } from "@/features/scheduling/utils/scheduleReadiness";
 import { cn } from "@/lib/utils";
@@ -46,8 +49,20 @@ export function SmartFillSidebar({
   onOpenChange,
 }: SmartFillSidebarProps) {
   const { t } = useTranslation();
+  const { profile } = useProfile();
+  const companyId = profile?.companyId ?? null;
   const { shifts, timeOff, unavailability, staffAvailability, weekRange, refetchAll } =
     useScheduling();
+  const coverageTemplateCountQuery = useQuery({
+    queryKey: ["coverage-template-count", companyId, locationFilter ?? ""],
+    enabled: Boolean(companyId),
+    queryFn: async () => {
+      const rows = await listCoverageTemplates(companyId!, locationFilter);
+      return rows.length;
+    },
+    staleTime: 60_000,
+  });
+  const coverageTemplateCount = coverageTemplateCountQuery.data ?? 0;
   const [expanded, setExpanded] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -153,6 +168,8 @@ export function SmartFillSidebar({
         {!isExpanded ? (
           <CompactStatus
             needsAttention={needsAttention}
+            shiftCount={readiness.shiftCount}
+            coverageTemplateCount={coverageTemplateCount}
             unassignedCount={readiness.unassignedCount}
             understaffedCount={readiness.understaffedCount}
             loading={scheduler.loading}
@@ -346,12 +363,16 @@ export function SmartFillSidebar({
 
 function CompactStatus({
   needsAttention,
+  shiftCount,
+  coverageTemplateCount,
   unassignedCount,
   understaffedCount,
   loading,
   onSuggestFills,
 }: {
   needsAttention: number;
+  shiftCount: number;
+  coverageTemplateCount: number;
   unassignedCount: number;
   understaffedCount: number;
   loading: boolean;
@@ -359,23 +380,27 @@ function CompactStatus({
 }) {
   const { t } = useTranslation();
   const statusMessage =
-    needsAttention > 0
-      ? t("schedule.shiftsNeedCoverage", { count: needsAttention })
-      : t("schedule.weekLooksCovered");
+    shiftCount === 0 && coverageTemplateCount === 0
+      ? t("schedule.smartFillNoCoverageTargets")
+      : shiftCount === 0
+        ? t("schedule.smartFillNoShiftsThisWeek")
+        : needsAttention > 0
+          ? t("schedule.shiftsNeedCoverage", { count: needsAttention })
+          : t("schedule.weekLooksCovered");
 
   return (
     <div className="space-y-2 rounded-lg border border-dashed border-border/70 p-2.5">
       <p
         className={cn(
           "text-sm",
-          needsAttention > 0
+          needsAttention > 0 && shiftCount > 0
             ? "font-medium text-warning-foreground"
             : "text-muted-foreground",
         )}
       >
         {statusMessage}
       </p>
-      {(unassignedCount > 0 || understaffedCount > 0) && (
+      {shiftCount > 0 && (unassignedCount > 0 || understaffedCount > 0) && (
         <p className="text-xs text-muted-foreground">
           {unassignedCount > 0 ? t("literals.unassigned2", { unassignedCount: unassignedCount }) : null}
           {unassignedCount > 0 && understaffedCount > 0 ? " · " : null}

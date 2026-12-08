@@ -31,7 +31,9 @@ export function WeekGridFooter({
         const key = dayIso(day);
         const stats = dailyGridStats.get(key);
         const laborHours = stats?.laborHours ?? 0;
-        const coveragePct = Math.round((stats?.coverageRatio ?? 1) * 100);
+        const shiftCount = stats?.shiftCount ?? 0;
+        const coveragePct =
+          shiftCount > 0 ? Math.round((stats?.coverageRatio ?? 0) * 100) : null;
 
         return (
           <div
@@ -43,10 +45,12 @@ export function WeekGridFooter({
             <span
               className={cn(
                 "inline-block mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium",
-                coverageTone(stats?.coverageRatio ?? 1),
+                coveragePct === null
+                  ? "bg-muted text-muted-foreground"
+                  : coverageTone(stats?.coverageRatio ?? 0),
               )}
             >
-              {coveragePct}%
+              {coveragePct === null ? "—" : `${coveragePct}%`}
             </span>
           </div>
         );

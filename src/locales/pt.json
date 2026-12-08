@@ -3144,6 +3144,8 @@
     "unnamedPerson": "Sem nome",
     "noSavedShiftTemplates": "Ainda não há modelos de turno guardados. Guarda um a partir de um turno e ele aparece aqui.",
     "weekLooksCovered": "Esta semana está coberta.",
+    "smartFillNoCoverageTargets": "Não há turnos nesta semana e ainda não há metas de cobertura. Adicione modelos de cobertura para rascunhar um escalamento com Smart Fill.",
+    "smartFillNoShiftsThisWeek": "Não há turnos nesta semana. Execute o Smart Fill para rascunhar turnos a partir dos seus modelos de cobertura.",
     "shiftsNeedCoverage": "{{count}} turnos precisam de cobertura",
     "shiftsNeedCoverage_one": "{{count}} turno precisa de cobertura",
     "shiftsNeedCoverage_other": "{{count}} turnos precisam de cobertura",

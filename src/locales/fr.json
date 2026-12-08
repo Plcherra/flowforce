@@ -3144,6 +3144,8 @@
     "unnamedPerson": "Sans nom",
     "noSavedShiftTemplates": "Aucun modèle de poste enregistré. Enregistrez-en un depuis un poste, puis il s'affiche ici.",
     "weekLooksCovered": "Cette semaine est couverte.",
+    "smartFillNoCoverageTargets": "Aucun shift cette semaine et aucun objectif de couverture n’est défini. Ajoutez des modèles de couverture pour brouillonner un planning avec Smart Fill.",
+    "smartFillNoShiftsThisWeek": "Aucun shift cette semaine. Lancez Smart Fill pour brouillonner des shifts à partir de vos modèles de couverture.",
     "shiftsNeedCoverage": "{{count}} postes ont besoin de couverture",
     "shiftsNeedCoverage_one": "{{count}} poste a besoin de couverture",
     "shiftsNeedCoverage_other": "{{count}} postes ont besoin de couverture",

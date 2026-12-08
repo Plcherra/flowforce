@@ -3144,6 +3144,8 @@
     "unnamedPerson": "Ohne Namen",
     "noSavedShiftTemplates": "Noch keine gespeicherten Schichtvorlagen. Speichere eine aus einer Schicht, dann erscheint sie hier.",
     "weekLooksCovered": "Diese Woche ist abgedeckt.",
+    "smartFillNoCoverageTargets": "Diese Woche keine Schichten und noch keine Abdeckungsziele. Füge Abdeckungsvorlagen hinzu, um einen Plan mit Smart Fill zu entwerfen.",
+    "smartFillNoShiftsThisWeek": "Diese Woche keine Schichten. Starte Smart Fill, um Schichten aus deinen Abdeckungsvorlagen zu entwerfen.",
     "shiftsNeedCoverage": "{{count}} Schichten brauchen Besetzung",
     "shiftsNeedCoverage_one": "{{count}} Schicht braucht Besetzung",
     "shiftsNeedCoverage_other": "{{count}} Schichten brauchen Besetzung",
