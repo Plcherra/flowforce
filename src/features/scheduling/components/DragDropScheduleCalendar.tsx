@@ -298,6 +298,20 @@ export function DragDropScheduleCalendar({
 
   const isWeekEmpty = weekSchedules.length === 0;
 
+  const emptyWeekBanner = isWeekEmpty ? (
+    <ScheduleEmptyState
+      variant="banner"
+      view="week"
+      hasLocationFilter={Boolean(locationFilter)}
+      readOnly={readOnly}
+      unavailable={boardLocked}
+      onSuggestFills={editsLocked ? undefined : onSuggestFills}
+      onOpenAvailability={
+        onOpenPanel ? () => onOpenPanel("availability") : undefined
+      }
+    />
+  ) : null;
+
   return (
     <ShiftCardLabelProvider>
     <div className="flex min-h-0 flex-1 flex-col">
@@ -342,25 +356,14 @@ export function DragDropScheduleCalendar({
             onToggleSmartFill={onToggleSmartFill}
           />
 
-          {isWeekEmpty ? (
-            <ScheduleEmptyState
-              variant="banner"
-              view="week"
-              hasLocationFilter={Boolean(locationFilter)}
-              readOnly={readOnly}
-              unavailable={boardLocked}
-              onSuggestFills={editsLocked ? undefined : onSuggestFills}
-              onOpenAvailability={
-                onOpenPanel ? () => onOpenPanel("availability") : undefined
-              }
-            />
-          ) : null}
+          {!isPhone ? emptyWeekBanner : null}
 
           <div
             ref={gridScrollRef}
             data-testid="schedule-grid-scroll"
             className="min-h-0 flex-1 overflow-auto"
           >
+            {isPhone ? emptyWeekBanner : null}
             {isPhone ? (
               <MobileWeekBoard
                 weekDays={weekDays}

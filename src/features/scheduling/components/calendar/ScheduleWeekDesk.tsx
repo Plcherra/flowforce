@@ -228,7 +228,7 @@ export function ScheduleWeekDesk({
               type="button"
               aria-label={t("schedule.create")}
               data-testid="add-shift-control"
-              className="above-bottom-icon-nav fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg print:hidden max-lg:bottom-[calc(var(--bottom-nav-stack,5.85rem)+5rem)]"
+              className="above-bottom-icon-nav fixed right-4 z-40 hidden h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg print:hidden lg:flex"
             >
               <Plus className="h-6 w-6" />
             </button>
@@ -278,6 +278,42 @@ export function ScheduleWeekDesk({
                 />
               ) : null}
             </section>
+            {!readOnly ? (
+              <section aria-label={t("schedule.create")} className="lg:hidden">
+                <h3 className="px-2 text-xs text-muted-foreground">{t("schedule.create")}</h3>
+                {canCreate ? (
+                  <DeskCommand
+                    label={t("schedule.newShift")}
+                    testId="mobile-new-shift"
+                    onClick={() => run(onOpenAddShift)}
+                  />
+                ) : null}
+                {canCreate ? (
+                  <DeskCommand
+                    label={t("schedule.severalShifts")}
+                    onClick={() => run(onOpenMultiAdd)}
+                  />
+                ) : null}
+                {canCreate ? (
+                  <DeskCommand
+                    label={t("schedule.importSpreadsheet")}
+                    onClick={() => run(onOpenImportShifts)}
+                  />
+                ) : null}
+                {canCreate ? (
+                  <DeskCommand
+                    label={t("schedule.markUnavailability")}
+                    onClick={() => run(onOpenAddUnavailability)}
+                  />
+                ) : null}
+                {canCreate ? (
+                  <DeskCommand
+                    label={t("schedule.bookTimeOff")}
+                    onClick={() => run(onOpenAddTimeOff)}
+                  />
+                ) : null}
+              </section>
+            ) : null}
             {!readOnly ? (
               <section aria-label={t("schedule.patterns")}>
                 <h3 className="px-2 text-xs text-muted-foreground">{t("schedule.patterns")}</h3>
