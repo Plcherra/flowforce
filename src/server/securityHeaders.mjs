@@ -44,7 +44,6 @@ export function contentSecurityPolicy(env = process.env) {
     "script-src": [
       "'self'",
       "'unsafe-inline'",
-      ...(env.NODE_ENV === "production" ? [] : ["'unsafe-eval'"]),
       "https://js.stripe.com",
       "https://va.vercel-scripts.com",
       "capacitor:",
