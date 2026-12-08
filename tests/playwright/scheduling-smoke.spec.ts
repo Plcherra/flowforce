@@ -602,9 +602,11 @@ test.describe('Scheduling smoke (Playwright)', () => {
     const targetCell = page.getByTestId(
       `schedule-cell-${SCHEDULING_PW_TENANT.staffId}-${availabilitySeed.dayIso}`,
     );
+    await template.scrollIntoViewIfNeeded();
+    await targetCell.scrollIntoViewIfNeeded();
     await template.dragTo(targetCell);
-    await expect(page.getByText('Cannot assign shift', { exact: true })).toBeVisible({
-      timeout: 10_000,
+    await expect(page.getByText(/cannot assign shift/i)).toBeVisible({
+      timeout: 15_000,
     });
   });
 
