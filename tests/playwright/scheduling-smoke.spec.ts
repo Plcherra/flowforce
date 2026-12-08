@@ -373,6 +373,21 @@ async function openWeekDesk(page: Page) {
   await page.getByRole('button', { name: 'Week desk' }).click();
 }
 
+/** Tailwind `lg` — fixed create FAB is desktop-only below this width. */
+function usesMobileCreateFlow(viewportWidth: number) {
+  return viewportWidth < 1024;
+}
+
+async function openMarkUnavailabilityDialog(page: Page, viewportWidth: number) {
+  if (usesMobileCreateFlow(viewportWidth)) {
+    await openWeekDesk(page);
+    await page.getByRole('button', { name: 'Mark unavailability' }).click();
+    return;
+  }
+  await page.getByRole('button', { name: 'Create', exact: [REDACTED] }).click();
+  await page.getByTestId('create-menu').getByRole('button', { name: 'Mark unavailability' }).click();
+}
+
 async function toggleRoleTemplates(page: Page) {
   await openWeekDesk(page);
   await page.getByRole('button', { name: 'Role templates' }).click();
@@ -499,8 +514,7 @@ test.describe('Scheduling smoke (Playwright)', () => {
       await close.click();
       await expect(details).toBeHidden();
 
-      await page.getByRole('button', { name: 'Create', exact: true }).click();
-      await page.getByTestId('create-menu').getByRole('button', { name: 'Mark unavailability' }).click();
+      await openMarkUnavailabilityDialog(page, viewport.width);
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByRole('heading', { name: 'Add Unavailability' })).toBeVisible();
       const dialogBox = await dialog.boundingBox();
