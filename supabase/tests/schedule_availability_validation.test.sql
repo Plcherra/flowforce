@@ -121,25 +121,6 @@ values
     false
   );
 
-insert into public.time_off_requests (
-  company_id,
-  user_id,
-  start_date,
-  end_date,
-  status,
-  type,
-  reason
-)
-values (
-  '1d000000-0000-4000-8000-000000000001',
-  '2d000000-0000-4000-8000-000000000002',
-  '2026-07-07',
-  '2026-07-07',
-  'pending',
-  'pto',
-  'Pending day off'
-);
-
 select set_config('request.jwt.claim.sub', '2d000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
 
@@ -212,6 +193,27 @@ select is(
   false,
   'Assign RPC blocks out-of-window shift'
 );
+
+
+insert into public.time_off_requests (
+  company_id,
+  user_id,
+  start_date,
+  end_date,
+  status,
+  type,
+  reason
+)
+values (
+  '1d000000-0000-4000-8000-000000000001',
+  '2d000000-0000-4000-8000-000000000002',
+  '2026-07-07',
+  '2026-07-07',
+  'pending',
+  'pto',
+  'Pending day off'
+);
+
 
 select is(
   (public.assign_schedule_with_validation(
