@@ -19,7 +19,7 @@ import {
 } from "@/features/scheduling/components/ShiftWizardDialog";
 import { WeekTemplateDialog } from "@/features/scheduling/components/WeekTemplateDialog";
 import { ImportShiftsDialog } from "@/features/scheduling/components/ImportShiftsDialog";
-import { ScheduleEmptyState } from "@/features/scheduling/components/ScheduleEmptyState";
+import { ScheduleWeekEmptyBanner } from "@/features/scheduling/components/ScheduleWeekEmptyBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
@@ -299,16 +299,13 @@ export function DragDropScheduleCalendar({
   const isWeekEmpty = weekSchedules.length === 0;
 
   const emptyWeekBanner = isWeekEmpty ? (
-    <ScheduleEmptyState
-      variant="banner"
-      view="week"
+    <ScheduleWeekEmptyBanner
       hasLocationFilter={Boolean(locationFilter)}
       readOnly={readOnly}
-      unavailable={boardLocked}
-      onSuggestFills={editsLocked ? undefined : onSuggestFills}
-      onOpenAvailability={
-        onOpenPanel ? () => onOpenPanel("availability") : undefined
-      }
+      boardLocked={boardLocked}
+      editsLocked={editsLocked}
+      onSuggestFills={onSuggestFills}
+      onOpenPanel={onOpenPanel}
     />
   ) : null;
 
