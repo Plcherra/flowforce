@@ -805,15 +805,36 @@ test.describe('Scheduling smoke (Playwright)', () => {
 
     await page.reload();
     await page.getByTestId(`schedule-shift-${seedHandles.shiftId}`).click();
+    await expect(page.getByTestId('shift-details-panel')).toBeVisible();
+
+    const assignRpc = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes('assign_schedule_with_validation'),
+    );
     await page.getByTestId('employee-selector-add').click();
     await page.getByRole('option', { name: /Scheduling Staff/i }).click();
-
+    const assignResponse = await assignRpc;
+    const assignPayload = (await assignResponse.json()) as {
+      success?: boolean;
+      severity?: string;
+    };
+    expect(assignPayload.success).toBeTruthy();
     await expect(
       page.getByLabel('Notifications (F8)').getByText(/pending PTO/i),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByTestId(`employee-assignment-${SCHEDULING_PW_TENANT.staffId}`),
     ).toBeVisible({ timeout: 15_000 });
+
+    const { data: assignmentRow, error: assignmentLookupError } = await adminClient!
+      .from('schedule_assignments')
+      .select('id')
+      .eq('schedule_id', seedHandles.shiftId)
+      .eq('user_id', SCHEDULING_PW_TENANT.staffId)
+      .maybeSingle();
+    expect(assignmentLookupError).toBeNull();
+    expect(assignmentRow?.id).toBeTruthy();
   });
 
   test('publish week blocked when assignment violates availability window', async ({
