@@ -141,7 +141,7 @@
   },
   {
     "path": "src/features/scheduling/components/ShiftWizardDialog.tsx",
-    "lines": 698,
+    "lines": 677,
     "ticket": "FF-SPLIT-31"
   },
   {
@@ -221,7 +221,7 @@
   },
   {
     "path": "src/features/availability/components/AvailabilityRequestForm.tsx",
-    "lines": 583,
+    "lines": 577,
     "ticket": "FF-SPLIT-51"
   },
   {
