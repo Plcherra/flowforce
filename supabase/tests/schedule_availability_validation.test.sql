@@ -269,7 +269,12 @@ select ok(
 );
 
 delete from public.schedule_assignments
-where schedule_id = '3d000000-0000-4000-8000-000000000002';
+where schedule_id in (
+  '3d000000-0000-4000-8000-000000000002',
+  '3d000000-0000-4000-8000-000000000003'
+);
+delete from public.time_off_requests
+where user_id = '2d000000-0000-4000-8000-000000000002';
 
 select is(
   (public.publish_schedules_week_with_validation(
