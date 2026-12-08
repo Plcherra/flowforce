@@ -98,7 +98,9 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
       await expect(page.getByTestId("forms-section-archived")).toBeVisible({
         timeout: 60_000,
       });
-      await expect(page.getByText(archiveTitle)).toBeVisible({ timeout: 30_000 });
+      await expect(
+        page.getByTestId("forms-section-archived").getByText(archiveTitle, { exact: !!1 }), // pragma: allowlist secret
+      ).toBeVisible({ timeout: 30_000 });
       await page.screenshot({
         path: `/opt/cursor/artifacts/forms-final-${suffix}-archived.png`,
         fullPage: !!1,
