@@ -38,6 +38,25 @@ async function waitForFormsList(page: Page) {
   });
 }
 
+async function createPublishedE2eForm(page: Page, title: string) {
+  await page.goto("/app/forms");
+  await expect(page.getByTestId("forms-new-button")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("forms-new-button").click();
+  await page.getByLabel("Form title").fill(title);
+  await page.getByRole("button", { name: "Create form" }).click();
+  await expect(page.getByTestId("form-builder")).toBeVisible({ timeout: 45_000 });
+  await page.getByTestId("form-builder-next").click();
+  await page.getByTestId("form-add-question").click();
+  await page.getByTestId("form-question-type-text").click();
+  await page.getByTestId("form-question-list").locator("input").first().fill("E2E");
+  await page.getByTestId("form-builder-next").click();
+  await page.getByTestId("form-builder-next").click();
+  await page.getByTestId("form-builder-publish").click();
+  await expect(page.getByRole("status")).toContainText(/published/i, { timeout: 30_000 });
+  await page.goto("/app/forms");
+  await expect(page.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
+}
+
 test("final Forms All and Archived screenshots desktop and phone", async ({ browser }) => {
   test.setTimeout(240_000);
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -52,7 +71,10 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
     for (const page of [d, p]) await signIn(page);
     await teardownE2eForms(d);
 
+    const publishedTitle = `Final check fill-${Date.now()}`;
     const archiveTitle = `Final check archive-${Date.now()}`;
+    await createPublishedE2eForm(d, publishedTitle);
+
     await d.goto("/app/forms");
     await expect(d.getByTestId("forms-new-button")).toBeVisible({ timeout: 60_000 });
     await d.getByTestId("forms-new-button").click();
@@ -84,6 +106,7 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
       await expect(page.getByTestId("forms-section-archived")).toHaveCount(0);
       await page.locator("#forms-search").fill("");
       const listSurface = formsListSurface(page);
+      await expect(listSurface.getByText(publishedTitle)).toBeVisible({ timeout: 60_000 });
       if ((await listSurface.count()) > 0) {
         await expect(listSurface.getByText(archiveTitle)).toHaveCount(0);
       }
@@ -93,18 +116,14 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
       await expect(page.getByTestId("forms-new-button")).toBeVisible({
         timeout: 60_000,
       });
+      const publishedRow = listSurface
+        .getByTestId(/form-row-/)
+        .filter({ hasText: publishedTitle })
+        .first();
+      await expect(publishedRow.getByTestId(/^form-fill-/)).toBeVisible({
+        timeout: 60_000,
+      });
       const width = page.viewportSize()?.width ?? 1280;
-      const fillButton =
-        width < 768
-          ? page
-              .getByTestId("forms-mobile-list")
-              .getByTestId(/^form-fill-/)
-              .first()
-          : page
-              .getByTestId("forms-desktop-surface")
-              .getByTestId(/^form-fill-/)
-              .first();
-      await expect(fillButton).toBeVisible({ timeout: 60_000 });
       await page.evaluate(() => window.scrollTo(0, 0));
       const suffix = width < 768 ? "phone-390" : "desktop-1280";
       await page.screenshot({
