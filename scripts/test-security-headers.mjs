@@ -39,10 +39,13 @@ assert.match(byName["Permissions-Policy"], /geolocation=\(self\)/);
 assert.match(byName["Permissions-Policy"], /camera=\(\)/);
 
 const development = productionSecurityHeaders({ NODE_ENV: "development" });
+const devPolicy = development.find((header) => header.key === "Content-Security-Policy")?.value;
 assert.equal(
   development.some((header) => header.key === "Strict-Transport-Security"),
   false,
 );
+assert.match(devPolicy, /'unsafe-eval'/);
+assert.ok(!policy.includes("'unsafe-eval'"));
 
 const wired = await nextConfig.default.headers();
 assert.equal(wired[0]?.source, "/:path*");

@@ -124,16 +124,22 @@ export async function deleteE2eFormsByPrefixViaApi(page: Page): Promise<number> 
   if (!base || !token || !companyId || !formRestAnonKey()) return 0;
 
   const request: APIRequestContext = page.request;
-  const listUrl = `${base}/rest/v1/forms?select=id,title&company_id=eq.${companyId}`;
+  const listUrl = `${base}/rest/v1/forms?select=id,title,status&company_id=eq.${companyId}`;
   const listRes = await request.get(listUrl, { headers: restHeaders(token) });
   if (!listRes.ok()) return 0;
-  const rows = (await listRes.json()) as { id?: string; title?: string }[];
+  const rows = (await listRes.json()) as { id?: string; title?: string; status?: string }[];
   const targets = rows.filter(
     (row) => typeof row.title === "string" && isE2eFormTitle(row.title) && row.id,
   );
   let deleted = 0;
   for (const row of targets) {
     const id = row.id as string;
+    if (row.status === "archived") {
+      await request.patch(
+        `${base}/rest/v1/forms?id=eq.${id}&company_id=eq.${companyId}`,
+        { headers: restHeaders(token), data: { status: "draft" } },
+      );
+    }
     const delRes = await request.delete(
       `${base}/rest/v1/forms?id=eq.${id}&company_id=eq.${companyId}`,
       { headers: restHeaders(token) },

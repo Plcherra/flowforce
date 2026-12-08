@@ -52,7 +52,7 @@ export default function Forms() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { profile } = useProfile();
-  const { can: canUse, getSource } = useCan();
+  const { can: canUse, getSource, isLoading: permissionsLoading } = useCan();
   const canReadOtherForms =
     canUse("forms.submissions.read") ||
     canUse("approveFormSubmissions") ||
@@ -84,9 +84,10 @@ export default function Forms() {
   const requestedFormId = searchParams.get("form");
   const openedFormRef = useRef<string | null>(null);
 
-  const canCreateForms = canUse("createForms");
-  const canManageForms = canUse("manageForms") || canCreateForms;
-  const canSubmitForms = canUse("forms.submit");
+  const canCreateForms = !permissionsLoading && canUse("createForms");
+  const canManageForms =
+    !permissionsLoading && (canUse("manageForms") || canUse("createForms"));
+  const canSubmitForms = !permissionsLoading && canUse("forms.submit");
   const viewer = useFormViewer();
   const statusTabs: StatusFilter[] = ["all", "published", "draft", "archived"];
   const isRefreshing = isFetching && !isInitialLoading;
@@ -165,7 +166,7 @@ export default function Forms() {
 
   return (
     <PageAsyncWrapper
-      isLoading={isInitialLoading}
+      isLoading={isInitialLoading || permissionsLoading}
       error={formsError}
       onRetry={handleRetry}
       loadingTitle={t("forms.loadingForms")}

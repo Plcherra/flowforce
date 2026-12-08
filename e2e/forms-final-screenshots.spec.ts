@@ -87,7 +87,25 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
       if ((await listSurface.count()) > 0) {
         await expect(listSurface.getByText(archiveTitle)).toHaveCount(0);
       }
+      await expect(page.getByTestId("cafe-starter-button")).toBeVisible({
+        timeout: 60_000,
+      });
+      await expect(page.getByTestId("forms-new-button")).toBeVisible({
+        timeout: 60_000,
+      });
       const width = page.viewportSize()?.width ?? 1280;
+      const fillButton =
+        width < 768
+          ? page
+              .getByTestId("forms-mobile-list")
+              .getByTestId(/^form-fill-/)
+              .first()
+          : page
+              .getByTestId("forms-desktop-surface")
+              .getByTestId(/^form-fill-/)
+              .first();
+      await expect(fillButton).toBeVisible({ timeout: 60_000 });
+      await page.evaluate(() => window.scrollTo(0, 0));
       const suffix = width < 768 ? "phone-390" : "desktop-1280";
       await page.screenshot({
         path: `/opt/cursor/artifacts/forms-final-${suffix}-all.png`,
@@ -111,7 +129,14 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
     await captureAllAndArchived(d);
     await captureAllAndArchived(p);
 
-    await teardownE2eForms(d);
+    for (const page of [d, p]) {
+      await teardownE2eForms(page);
+    }
+    await d.goto("/app/forms");
+    await d.getByRole("tab", { name: /^Archived$/i }).click();
+    await expect(
+      formsListSurface(d).getByTestId(/form-row-/).filter({ hasText: /^Final check archive-/ }),
+    ).toHaveCount(0, { timeout: 30_000 });
   } finally {
     await teardownE2eForms(d).catch(() => undefined);
     await desktop.close();
