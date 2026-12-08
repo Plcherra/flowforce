@@ -384,7 +384,7 @@ async function openMarkUnavailabilityDialog(page: Page, viewportWidth: number) {
     await page.getByRole('button', { name: 'Mark unavailability' }).click();
     return;
   }
-  await page.getByRole('button', { name: 'Create', exact: [REDACTED] }).click();
+  await page.getByTestId('add-shift-control').click();
   await page.getByTestId('create-menu').getByRole('button', { name: 'Mark unavailability' }).click();
 }
 
