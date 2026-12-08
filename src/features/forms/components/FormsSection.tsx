@@ -34,6 +34,7 @@ import { formatDateTime } from "@/features/forms/components/form-utils";
 import { FormsMobileList } from "@/features/forms/components/FormsMobileList";
 
 interface FormsSectionProps {
+  sectionKey?: "my" | "team" | "archived";
   title: string;
   forms: FormWithMeta[];
   loading: boolean;
@@ -53,6 +54,7 @@ interface FormsSectionProps {
 }
 
 export function FormsSection({
+  sectionKey,
   title,
   forms,
   loading,
@@ -78,7 +80,10 @@ export function FormsSection({
   const showActions = Boolean(canEdit || onViewSubmissions || onFill);
 
   return (
-    <section className="space-y-2">
+    <section
+      className="space-y-2"
+      data-testid={sectionKey ? `forms-section-${sectionKey}` : undefined}
+    >
       <h2 className="text-base font-semibold text-foreground">{title}</h2>
       <Card className="border border-muted bg-background">
         {loading ? (

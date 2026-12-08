@@ -258,6 +258,7 @@ export default function Forms() {
                     }
                   >
                     <FormsSection
+                      sectionKey={section.key}
                       title={section.title}
                       forms={section.forms}
                       loading={isInitialLoading}

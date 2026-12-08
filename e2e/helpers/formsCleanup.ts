@@ -6,6 +6,7 @@ import { formsListDesktop } from "./formsListSurface";
 export const E2E_FORM_TITLE_PREFIXES = [
   "Screenshot audit ",
   "Draft publish ",
+  "Final check ",
   "e2e-ts-",
 ] as const;
 
