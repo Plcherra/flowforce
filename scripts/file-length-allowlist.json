@@ -140,11 +140,6 @@
     "ticket": "FF-SPLIT-32"
   },
   {
-    "path": "src/features/scheduling/components/ShiftWizardDialog.tsx",
-    "lines": 677,
-    "ticket": "FF-SPLIT-31"
-  },
-  {
     "path": "src/features/forms/components/wizard/FormFieldRenderer.tsx",
     "lines": 697,
     "ticket": "FF-SPLIT-33"
@@ -153,6 +148,11 @@
     "path": "src/features/inventory/components/ProductionEventForm.tsx",
     "lines": 695,
     "ticket": "FF-SPLIT-34"
+  },
+  {
+    "path": "src/features/scheduling/components/ShiftWizardDialog.tsx",
+    "lines": 677,
+    "ticket": "FF-SPLIT-31"
   },
   {
     "path": "src/features/inventory/pages/ItemsSetup.tsx",
@@ -220,14 +220,14 @@
     "ticket": "FF-SPLIT-48"
   },
   {
-    "path": "src/features/availability/components/AvailabilityRequestForm.tsx",
-    "lines": 577,
-    "ticket": "FF-SPLIT-51"
-  },
-  {
     "path": "src/features/sections/components/DynamicSection.tsx",
     "lines": 578,
     "ticket": "FF-SPLIT-50"
+  },
+  {
+    "path": "src/features/availability/components/AvailabilityRequestForm.tsx",
+    "lines": 577,
+    "ticket": "FF-SPLIT-51"
   },
   {
     "path": "src/features/dashboard/components/OperatorCommandCenter.tsx",
