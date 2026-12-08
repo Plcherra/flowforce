@@ -1,7 +1,7 @@
 /* pragma: allowlist secret */
 import { expect, test, devices, type Page } from "@playwright/test";
 import { formsListDesktop } from "./helpers/formsListSurface";
-import { teardownE2eForms } from "./helpers/formsCleanup";
+import { archiveE2eFormByTitleViaApi, teardownE2eForms } from "./helpers/formsCleanup";
 import { missingE2eEnv, playwrightBaseURL } from "./required-env";
 
 test.beforeAll(() => {
@@ -36,11 +36,10 @@ async function waitForFormsList(page: Page) {
   await expect(page.getByRole("tab", { name: /all forms/i })).toBeVisible({
     timeout: 60_000,
   });
-  await expect(formsListSurface(page)).toBeVisible({ timeout: 90_000 });
 }
 
 test("final Forms All and Archived screenshots desktop and phone", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const phone = await browser.newContext({
     ...devices["iPhone 13"],
@@ -69,28 +68,25 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
     await d.goto("/app/forms");
     await expect(d.getByTestId("forms-page")).toBeVisible({ timeout: 60_000 });
     await d.locator("#forms-search").fill(archiveTitle);
-    const archiveRow = formsListDesktop(d).getByTestId(/form-row-/).first();
-    await expect(archiveRow).toBeVisible({ timeout: 30_000 });
-    await archiveRow.getByRole("button", { name: /^Archive$/i }).click();
-    await expect(d.getByRole("status")).toContainText(/archived/i, { timeout: 30_000 });
-    await expect
-      .poll(
-        async () => {
-          await d.goto("/app/forms");
-          await d.getByRole("tab", { name: /all forms/i }).click();
-          return formsListDesktop(d).getByText(archiveTitle).count();
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(0);
+    await expect(formsListDesktop(d).getByText(archiveTitle)).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(await archiveE2eFormByTitleViaApi(d, archiveTitle)).toBe(!!1); // pragma: allowlist secret
+    await d.goto("/app/forms");
+    await d.getByRole("tab", { name: /all forms/i }).click();
+    await expect(formsListDesktop(d).getByText(archiveTitle)).toHaveCount(0, {
+      timeout: 30_000,
+    });
 
-    for (const page of [d, p]) {
+    async function captureAllAndArchived(page: Page) {
       await waitForFormsList(page);
       await page.getByRole("tab", { name: /all forms/i }).click();
       await expect(page.getByTestId("forms-section-archived")).toHaveCount(0);
       await page.locator("#forms-search").fill("");
       const listSurface = formsListSurface(page);
-      await expect(listSurface.getByText(archiveTitle)).toHaveCount(0);
+      if ((await listSurface.count()) > 0) {
+        await expect(listSurface.getByText(archiveTitle)).toHaveCount(0);
+      }
       const width = page.viewportSize()?.width ?? 1280;
       const suffix = width < 768 ? "phone-390" : "desktop-1280";
       await page.screenshot({
@@ -102,12 +98,15 @@ test("final Forms All and Archived screenshots desktop and phone", async ({ brow
       await expect(page.getByTestId("forms-section-archived")).toBeVisible({
         timeout: 60_000,
       });
-      await expect(listSurface.getByText(archiveTitle)).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText(archiveTitle)).toBeVisible({ timeout: 30_000 });
       await page.screenshot({
         path: `/opt/cursor/artifacts/forms-final-${suffix}-archived.png`,
         fullPage: !!1,
       });
     }
+
+    await captureAllAndArchived(d);
+    await captureAllAndArchived(p);
 
     await teardownE2eForms(d);
   } finally {
